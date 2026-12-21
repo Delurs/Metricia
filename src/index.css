@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg: #f5f7fa;
+    --bg-elevated: #eef1f6;
+    --card: #ffffff;
+    --card-subtle: #f8f9fc;
+    --input: #f3f5f9;
+    --pill: #edf0f6;
+    --pill-hover: #e3e8f1;
+    --border: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.16);
+    --text: #0f172a;
+    --text-secondary: #334155;
+    --muted: #64748b;
+
+    --emerald: #10b981;
+    --emerald-text: #059669;
+    --emerald-soft: rgba(16, 185, 129, 0.12);
+    --emerald-border: rgba(16, 185, 129, 0.34);
+
+    --sky: #0284c7;
+    --sky-line: #0ea5e9;
+    --sky-soft: rgba(14, 165, 233, 0.11);
+    --sky-border: rgba(14, 165, 233, 0.32);
+
+    --amber: #d97706;
+    --amber-soft: rgba(245, 158, 11, 0.12);
+    --amber-border: rgba(245, 158, 11, 0.34);
+
+    --coral: #e11d48;
+    --coral-soft: rgba(244, 63, 94, 0.10);
+    --coral-border: rgba(244, 63, 94, 0.30);
+
+    --track: #e4e8f0;
+    --chart-grid: rgba(15, 23, 42, 0.06);
+    --chart-raw: rgba(100, 116, 139, 0.45);
+    --glow-top: radial-gradient(720px circle at 50% -140px, rgba(16, 185, 129, 0.10), transparent 70%);
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -6px rgba(15, 23, 42, 0.06);
+    color-scheme: light;
+  }
+
+  .dark {
+    --bg: #0b0d11;
+    --bg-elevated: #10131a;
+    --card: #141820;
+    --card-subtle: #11151c;
+    --input: #0e1117;
+    --pill: #1b202b;
+    --pill-hover: #232a38;
+    --border: rgba(255, 255, 255, 0.075);
+    --border-strong: rgba(255, 255, 255, 0.15);
+    --text: #f3f5f9;
+    --text-secondary: #cbd5e1;
+    --muted: #8a94a6;
+
+    --emerald: #30d158;
+    --emerald-text: #34d399;
+    --emerald-soft: rgba(48, 209, 88, 0.14);
+    --emerald-border: rgba(48, 209, 88, 0.38);
+
+    --sky: #38bdf8;
+    --sky-line: #38bdf8;
+    --sky-soft: rgba(56, 189, 248, 0.14);
+    --sky-border: rgba(56, 189, 248, 0.36);
+
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.14);
+    --amber-border: rgba(251, 191, 36, 0.36);
+
+    --coral: #fb7185;
+    --coral-soft: rgba(251, 113, 133, 0.14);
+    --coral-border: rgba(251, 113, 133, 0.36);
+
+    --track: rgba(255, 255, 255, 0.08);
+    --chart-grid: rgba(255, 255, 255, 0.065);
+    --chart-raw: rgba(148, 163, 184, 0.45);
+    --glow-top: radial-gradient(760px circle at 50% -150px, rgba(48, 209, 88, 0.11), transparent 70%);
+    --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -8px rgba(0, 0, 0, 0.42);
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clean number inputs without native spin buttons */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+/* Precision Range Sliders */
+input[type='range'].metricia-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--track);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range'].metricia-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--emerald);
+  border: 3px solid var(--card);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+input[type='range'].metricia-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type='range'].metricia-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--emerald);
+  border: 3px solid var(--card);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.surface-card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+
+.surface-inset {
+  background-color: var(--input);
+  border: 1px solid var(--border);
+}
+
+.metricia-input {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px;
+  background-color: var(--input);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 14px;
+  font-size: 0.98rem;
+  font-weight: 600;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.metricia-input::placeholder {
+  color: var(--muted);
+  opacity: 0.65;
+  font-weight: 500;
+}
+
+.metricia-input:focus {
+  outline: none;
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 3px var(--emerald-soft);
+}

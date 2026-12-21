@@ -1,0 +1,109 @@
+export type ThemeMode = 'dark' | 'light';
+
+export type TabId = 'today' | 'progress' | 'history';
+
+export type DayTypeId = 'mwf' | 'tthu' | 'wknd';
+
+export type SplitProgramId = 'ant_post' | 'arnold';
+
+export type PerformanceFeel = 'Strong' | 'Normal' | 'Fatigued' | 'Rest';
+
+export type CardioMode = 'Air Walker' | 'Rest';
+
+export interface DayTypeTarget {
+  id: DayTypeId;
+  label: string;
+  shortLabel: string;
+  subtitle: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+export interface UserProfile {
+  startWeight: number;
+  currentWeight: number;
+  heightCm: number;
+  age: number;
+  goal: string;
+  splitProgram: SplitProgramId;
+  zone2Min: number;
+  zone2Max: number;
+  dayTypes: Record<DayTypeId, DayTypeTarget>;
+}
+
+export interface ExerciseRow {
+  id: string;
+  name: string;
+  weight: number | '';
+  reps: string;
+}
+
+export interface DailyLog {
+  date: string; // YYYY-MM-DD
+  dayType: DayTypeId;
+  targetKcal: number;
+  targetProtein: number;
+  morningWeight: number | null;
+  sleepHours: number;
+  energyLevel: number;
+  calories: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+  splitProgram: SplitProgramId;
+  session: string;
+  exercises: Array<{ name: string; weight: number | ''; reps: string }>;
+  feel: PerformanceFeel;
+  cardioMode: CardioMode;
+  cardioDuration: number | null;
+  cardioTimeFinished: string;
+  cardioAvgHr: number | null;
+  cardioMaxHr: number | null;
+  inZone2: boolean | null;
+  watchKcal: number | null;
+  dailySteps: number | null;
+  updatedAt: string;
+}
+
+export interface WaistCheckIn {
+  date: string;
+  waistCm: number;
+  photosTaken: boolean;
+}
+
+export interface PersistedData {
+  logs: Record<string, DailyLog>;
+  checkins: WaistCheckIn[];
+}
+
+export interface FoodItem {
+  name: string;
+  serving: string;
+  kcal: number;
+  p: number;
+  c: number;
+  f: number;
+  source?: 'local' | 'off';
+}
+
+export interface WeightSeriesPoint {
+  date: string;
+  weight: number;
+  rollingAvg: number;
+  calories: number | null;
+  session: string;
+}
+
+export interface WoWTrendSummary {
+  status: 'baseline' | 'week1' | 'optimal' | 'fast' | 'plateau' | 'surplus';
+  badgeLabel: string;
+  tone: 'neutral' | 'blue' | 'green' | 'amber' | 'coral';
+  currWeightAvg: number | null;
+  prevWeightAvg: number | null;
+  weeklyDeltaKg: number | null;
+  currCaloriesAvg: number | null;
+  currProteinAvg: number | null;
+  advice: string;
+}
