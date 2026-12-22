@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { CompanionBanner } from './components/CompanionBanner';
 import { FitnessSummaryCard } from './components/FitnessSummaryCard';
 import { FoodAdvisorTab } from './components/FoodAdvisorTab';
 import { HeaderBar } from './components/HeaderBar';
@@ -13,6 +14,7 @@ import { Toast } from './components/Toast';
 import { TodayLogTab, type LogModuleView } from './components/TodayLogTab';
 import { SPLIT_PROGRAMS } from './constants/defaults';
 import { getLatestLoggedWeight, getSortedLogsAsc } from './lib/analytics';
+import { buildCompanionTips } from './lib/companion';
 import { formatShortDate, inferDayTypeFromDate, todayLocalISO } from './lib/dates';
 import { exportFullBackupJson, exportLogsToCsv, importCronometerCsv } from './lib/importers';
 import {
@@ -107,6 +109,11 @@ export function App() {
     const latest = getLatestLoggedWeight(data.logs);
     return latest !== null ? latest : profile.currentWeight;
   }, [data.logs, profile.currentWeight]);
+
+  const companionTips = useMemo(
+    () => buildCompanionTips(activeTab, data.logs, logsAsc, profile, selectedDate),
+    [activeTab, data.logs, logsAsc, profile, selectedDate],
+  );
 
   function handleSaveDailyLog(log: DailyLog) {
     const nextData: PersistedData = {
@@ -355,6 +362,8 @@ export function App() {
             theme={theme}
             onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
           />
+
+          <CompanionBanner tips={companionTips} contextKey={activeTab} />
 
           <main className="flex-1 min-h-0">
             <AnimatePresence mode="wait">

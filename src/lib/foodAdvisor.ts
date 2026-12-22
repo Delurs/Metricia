@@ -557,9 +557,9 @@ export function evaluateFoodFit(
       scaledC,
       scaledF,
       tone: 'coral',
-      verdictLabel: 'Over Budget Today',
-      headline: `Pushes you +${over.toLocaleString()} kcal over your ${target.kcal.toLocaleString()} kcal (${target.shortLabel}) target.`,
-      detail: `Trim to a 0.5× portion (~${halfKcal} kcal) if you want a taste now, or save a full serving for your ${weekendKcal.toLocaleString()} kcal Weekend day.`,
+      verdictLabel: 'Skip / Over Budget',
+      headline: `Protect your deficit — this pushes you +${over.toLocaleString()} kcal over your ${target.kcal.toLocaleString()} kcal (${target.shortLabel}) target and slows the fat loss you worked hard for.`,
+      detail: `Best move: skip it for now, trim to a 0.5× portion (~${halfKcal} kcal), or save a full serving for your ${weekendKcal.toLocaleString()} kcal Weekend day.`,
     };
   }
 
