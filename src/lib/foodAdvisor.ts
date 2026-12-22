@@ -218,6 +218,81 @@ interface GeminiFoodEstimateRaw {
   }>;
 }
 
+let cachedModelListKey = '';
+let cachedModelNames: string[] = [];
+
+interface GeminiModelListRaw {
+  models?: Array<{
+    name?: string;
+    supportedGenerationMethods?: string[];
+  }>;
+}
+
+async function resolveAvailableGeminiModels(cleanKey: string): Promise<string[]> {
+  if (cachedModelListKey === cleanKey && cachedModelNames.length > 0) {
+    return cachedModelNames;
+  }
+
+  const fallbackModels = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'];
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`,
+      { signal: controller.signal },
+    );
+    if (!resp.ok) return fallbackModels;
+
+    const data = (await resp.json()) as GeminiModelListRaw;
+    const supported = (data.models ?? [])
+      .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map((m) => String(m.name ?? '').replace(/^models\//, '').trim())
+      .filter(
+        (name) =>
+          name.startsWith('gemini-') &&
+          !name.includes('embedding') &&
+          !name.includes('tts') &&
+          !name.includes('image') &&
+          !name.includes('audio') &&
+          !name.includes('veo') &&
+          !name.includes('imagen'),
+      );
+
+    if (supported.length === 0) return fallbackModels;
+
+    const rankModel = (name: string): number => {
+      const isFlash = name.includes('flash');
+      const isLite = name.includes('lite');
+      const isPreview = name.includes('preview') || name.includes('exp');
+      const isLatest = name.includes('latest');
+      if (isFlash && !isLite && !isPreview && !isLatest) return 1;
+      if (isFlash && !isLite && isLatest) return 2;
+      if (isFlash && isLite && !isPreview) return 3;
+      if (isFlash && !isLite && isPreview) return 4;
+      if (isFlash) return 5;
+      if (name.includes('pro') && !isPreview) return 6;
+      return 7;
+    };
+
+    const sorted = [...supported].sort((a, b) => {
+      const rDiff = rankModel(a) - rankModel(b);
+      if (rDiff !== 0) return rDiff;
+      return b.localeCompare(a);
+    });
+
+    // Try up to 4 top discovered models
+    const merged = Array.from(new Set([...sorted.slice(0, 4), ...fallbackModels]));
+    cachedModelListKey = cleanKey;
+    cachedModelNames = merged;
+    return merged;
+  } catch {
+    return fallbackModels;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export async function estimateFoodWithGemini(rawQuery: string, apiKey: string): Promise<FoodItem[]> {
   const cleanKey = apiKey.trim();
   if (!cleanKey) {
@@ -249,7 +324,7 @@ Rules:
 - If preparation could vary (e.g. steamed vs fried, with rice vs no rice), include 1-2 common variants as Items 2-3.
 - Ensure kcal roughly aligns with (4*p + 4*c + 9*f). Round kcal to an integer and p/c/f to at most 1 decimal.`;
 
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  const models = await resolveAvailableGeminiModels(cleanKey);
   let lastErr = 'Gemini AI estimation failed';
 
   for (const model of models) {
@@ -308,6 +383,10 @@ Rules:
         }));
 
       if (validItems.length > 0) {
+        // Put the working model at the front of the cache for instant future lookups
+        if (cachedModelNames[0] !== model) {
+          cachedModelNames = [model, ...cachedModelNames.filter((m) => m !== model)];
+        }
         return validItems;
       }
     } catch (err) {
