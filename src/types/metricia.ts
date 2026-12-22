@@ -33,11 +33,17 @@ export interface UserProfile {
   dayTypes: Record<DayTypeId, DayTypeTarget>;
 }
 
-export interface ExerciseRow {
-  id: string;
+export type WeightUnit = 'kg' | 'lbs';
+
+export interface ExerciseEntry {
   name: string;
-  weight: number | '';
+  weight: string | number;
+  weightUnit?: WeightUnit;
   reps: string;
+}
+
+export interface ExerciseRow extends ExerciseEntry {
+  id: string;
 }
 
 export interface DailyLog {
@@ -54,7 +60,7 @@ export interface DailyLog {
   fat: number | null;
   splitProgram: SplitProgramId;
   session: string;
-  exercises: Array<{ name: string; weight: number | ''; reps: string }>;
+  exercises: ExerciseEntry[];
   feel: PerformanceFeel;
   cardioMode: CardioMode;
   cardioDuration: number | null;

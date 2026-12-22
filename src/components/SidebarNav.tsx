@@ -52,25 +52,8 @@ export function SidebarNav({
         />
 
         {/* Brand Identity Block */}
-        <div className="relative z-10 flex flex-col items-center px-6 pt-6 pb-5 text-center">
-          <motion.div
-            whileHover={{ scale: 1.05, y: -1 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-          >
-            <BrandLogo size={50} />
-          </motion.div>
-          <h1
-            className="mt-2 text-[22px] font-extrabold leading-none tracking-tight"
-            style={{ color: 'var(--text)' }}
-          >
-            Metricia
-          </h1>
-          <p
-            className="mt-1 text-[11px] font-medium tracking-wide"
-            style={{ color: 'var(--muted)' }}
-          >
-            Track &bull; Improve &bull; Thrive
-          </p>
+        <div className="relative z-10 flex items-center justify-center px-4 pt-5 pb-4">
+          <BrandLogo size={108} />
         </div>
 
         {/* Primary Vertical Menu */}

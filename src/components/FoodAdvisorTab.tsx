@@ -314,7 +314,7 @@ export function FoodAdvisorTab({
                 void runFoodLookup(false);
               }
             }}
-            placeholder='Try "fried chicken from Uncle Johns" or "siomai"...'
+            placeholder='Search any food...'
             className="metricia-input text-xs"
             style={{ minHeight: '38px', padding: '6px 12px' }}
           />

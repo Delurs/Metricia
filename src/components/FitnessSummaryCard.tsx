@@ -115,20 +115,6 @@ export function FitnessSummaryCard({ logsAsc, logsMap }: FitnessSummaryCardProps
 
   return (
     <section className="surface-card relative flex h-full min-h-0 flex-col justify-between overflow-hidden rounded-3xl p-4 xl:p-5">
-      {/* Subtle Decorative Bottom Wave matching Mockup */}
-      <svg
-        viewBox="0 0 460 110"
-        fill="none"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-20 w-full"
-      >
-        <path
-          d="M0 75C110 105 235 28 360 54C408 64 438 78 460 88V110H0V75Z"
-          fill="var(--wave-secondary)"
-        />
-      </svg>
-
       {/* Card Header */}
       <div className="relative z-20 flex shrink-0 flex-wrap items-start justify-between gap-2.5">
         <div className="flex items-start gap-3">

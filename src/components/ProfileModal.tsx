@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ExternalLink, Eye, EyeOff, KeyRound, RotateCcw, Save, Sparkles, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, RotateCcw, Save, Sparkles, X } from 'lucide-react';
 import { createDefaultProfile } from '../constants/defaults';
 import type { DayTypeId, SplitProgramId, UserProfile } from '../types/metricia';
 
@@ -142,32 +142,19 @@ export function ProfileModal({
                 className="surface-subcard space-y-2.5 rounded-2xl p-4"
                 style={{ borderColor: keyDraft.trim() ? 'var(--emerald-border)' : 'var(--border)' }}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4" style={{ color: 'var(--emerald)' }} />
-                    <span className="text-xs font-extrabold sm:text-sm" style={{ color: 'var(--text)' }}>
-                      Free Gemini AI Food Lookup (Optional)
+                <div className="flex flex-wrap items-center gap-2">
+                  <Sparkles className="h-4 w-4" style={{ color: 'var(--emerald)' }} />
+                  <span className="text-xs font-extrabold sm:text-sm" style={{ color: 'var(--text)' }}>
+                    Free Gemini AI Food Lookup (Optional)
+                  </span>
+                  {keyDraft.trim() && (
+                    <span
+                      className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                      style={{ backgroundColor: 'var(--emerald-soft)', color: 'var(--emerald-text)' }}
+                    >
+                      Connected
                     </span>
-                    {keyDraft.trim() && (
-                      <span
-                        className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
-                        style={{ backgroundColor: 'var(--emerald-soft)', color: 'var(--emerald-text)' }}
-                      >
-                        Connected
-                      </span>
-                    )}
-                  </div>
-
-                  <a
-                    href="https://aistudio.google.com/apikey"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-1 text-xs font-bold hover:underline"
-                    style={{ color: 'var(--emerald-text)' }}
-                  >
-                    <span>Get Free Key</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
+                  )}
                 </div>
 
                 <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--muted)' }}>
@@ -176,28 +163,34 @@ export function ProfileModal({
                   <code>localStorage</code>.
                 </p>
 
-                <div className="relative flex items-center">
-                  <KeyRound
-                    className="pointer-events-none absolute left-3.5 h-3.5 w-3.5"
-                    style={{ color: 'var(--muted)' }}
-                  />
-                  <input
-                    type={showKey ? 'text' : 'password'}
-                    value={keyDraft}
-                    onChange={(e) => setKeyDraft(e.target.value)}
-                    placeholder="Paste Google AI Studio key (AIza...)"
-                    autoComplete="off"
-                    spellCheck={false}
-                    className="metricia-input font-mono-num pl-9 pr-20 text-xs"
-                    style={{ minHeight: '40px' }}
-                  />
-                  <div className="absolute right-2 flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex w-full max-w-sm items-center">
+                    <KeyRound
+                      className="pointer-events-none absolute left-3 h-3.5 w-3.5"
+                      style={{ color: 'var(--muted)' }}
+                    />
+                    <input
+                      type={showKey ? 'text' : 'password'}
+                      value={keyDraft}
+                      onChange={(e) => setKeyDraft(e.target.value)}
+                      placeholder="Paste Google AI Studio key..."
+                      autoComplete="off"
+                      spellCheck={false}
+                      className="metricia-input font-mono-num pl-8 pr-3 text-[11px]"
+                      style={{ minHeight: '38px' }}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1">
                     {keyDraft && (
                       <button
                         type="button"
                         onClick={() => setKeyDraft('')}
-                        className="cursor-pointer rounded-lg px-2 py-1 text-[11px] font-semibold"
-                        style={{ color: 'var(--muted)' }}
+                        className="cursor-pointer rounded-xl px-2.5 py-2 text-[11px] font-semibold"
+                        style={{
+                          backgroundColor: 'var(--input)',
+                          color: 'var(--muted)',
+                          border: '1px solid var(--border)',
+                        }}
                       >
                         Clear
                       </button>
@@ -206,8 +199,12 @@ export function ProfileModal({
                       type="button"
                       onClick={() => setShowKey((s) => !s)}
                       aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                      className="cursor-pointer rounded-lg p-1.5"
-                      style={{ color: 'var(--muted)' }}
+                      className="cursor-pointer rounded-xl p-2"
+                      style={{
+                        backgroundColor: 'var(--input)',
+                        color: 'var(--muted)',
+                        border: '1px solid var(--border)',
+                      }}
                     >
                       {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     </button>
@@ -280,23 +277,35 @@ export function ProfileModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+              <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-12">
+                <div className="space-y-1 sm:col-span-7">
+                  <label
+                    htmlFor="profileGoalTextarea"
+                    className="block text-xs font-semibold"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
                     Goal
                   </label>
-                  <input
-                    type="text"
+                  <textarea
+                    id="profileGoalTextarea"
+                    rows={3}
                     value={draft.goal}
                     onChange={(e) => setDraft((p) => ({ ...p, goal: e.target.value }))}
-                    className="metricia-input text-sm"
+                    placeholder="Describe your main fitness & fat-loss goal..."
+                    className="metricia-input resize-y text-sm leading-relaxed"
+                    style={{ minHeight: '96px' }}
                   />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                <div className="space-y-1 sm:col-span-5">
+                  <label
+                    htmlFor="profileSplitSelect"
+                    className="block text-xs font-semibold"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
                     Preferred Training Split
                   </label>
                   <select
+                    id="profileSplitSelect"
                     value={draft.splitProgram}
                     onChange={(e) => setDraft((p) => ({ ...p, splitProgram: e.target.value as SplitProgramId }))}
                     className="metricia-input text-sm"

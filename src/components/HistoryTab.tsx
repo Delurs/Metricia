@@ -250,10 +250,10 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
                     <div className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                       <strong style={{ color: 'var(--text)' }}>Exercises: </strong>
                       {entry.exercises
-                        .map(
-                          (ex) =>
-                            `${ex.name || 'Exercise'} (${ex.weight !== '' ? `${ex.weight}kg` : 'BW'}${ex.reps ? ` × ${ex.reps}` : ''})`,
-                        )
+                        .map((ex) => {
+                          const unit = ex.weightUnit === 'lbs' ? 'lbs' : 'kg';
+                          return `${ex.name || 'Exercise'} (${ex.weight !== '' ? `${ex.weight} ${unit}` : 'BW'}${ex.reps ? ` × ${ex.reps}` : ''})`;
+                        })
                         .join('  •  ')}
                     </div>
                   )}

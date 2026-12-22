@@ -335,22 +335,8 @@ export function App() {
 
   return (
     <div className="relative flex min-h-screen overflow-x-clip lg:h-screen lg:overflow-hidden">
-      {/* Decorative Organic Emerald Waves (Top-Right & Right Edge, matching Mockup) */}
-      <svg
-        viewBox="0 0 760 520"
-        fill="none"
-        aria-hidden="true"
-        className="pointer-events-none fixed right-0 top-0 z-0 h-[400px] w-[540px] select-none sm:w-[680px]"
-      >
-        <path
-          d="M210 0C258 96 346 142 466 86C564 40 658 58 760 130V0H210Z"
-          fill="var(--wave-primary)"
-        />
-        <path
-          d="M420 0C470 156 598 228 760 170V380C684 316 590 338 518 260C444 180 392 84 420 0Z"
-          fill="var(--wave-secondary)"
-        />
-      </svg>
+      {/* Minimalist ambient background: soft emerald aurora + faint dot grid */}
+      <div aria-hidden="true" className="metricia-bg pointer-events-none fixed inset-0 z-0" />
 
       {/* Left Navigation Sidebar (+ Mobile Bottom Bar) */}
       <SidebarNav
@@ -368,7 +354,6 @@ export function App() {
           <HeaderBar
             theme={theme}
             onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            onOpenProfile={() => setProfileOpen(true)}
           />
 
           <main className="flex-1 min-h-0">

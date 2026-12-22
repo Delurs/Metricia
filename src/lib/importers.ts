@@ -133,7 +133,7 @@ export function importCronometerCsv(
 
 export function parseHevyWorkoutText(
   rawText: string,
-): Array<{ name: string; weight: number | ''; reps: string }> {
+): Array<{ name: string; weight: string; reps: string }> {
   const lines = String(rawText || '')
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -207,30 +207,16 @@ export function parseHevyWorkoutText(
     .filter((ex) => ex.sets.length > 0 || Boolean(ex.directReps))
     .map((ex) => {
       if (ex.directReps !== undefined && ex.directWeight !== undefined) {
-        return { name: ex.name, weight: ex.directWeight, reps: ex.directReps };
+        return { name: ex.name, weight: String(ex.directWeight), reps: ex.directReps };
       }
       const working = ex.sets.filter((s) => !s.warmup);
       const activeSets = working.length > 0 ? working : ex.sets;
-      const numericWeights = activeSets
-        .map((s) => s.weight)
-        .filter((w): w is number => typeof w === 'number' && !Number.isNaN(w));
-      const topWeight: number | '' = numericWeights.length > 0 ? Math.max(...numericWeights) : '';
-
-      const allSameWeight =
-        numericWeights.length === activeSets.length && numericWeights.every((w) => w === topWeight);
-      const allSameReps = activeSets.every((s) => s.reps === activeSets[0].reps);
-
-      let repsSummary = '';
-      if ((allSameWeight || numericWeights.length === 0) && allSameReps && activeSets.length > 1) {
-        repsSummary = `${activeSets.length}x${activeSets[0].reps}`;
-      } else if (allSameWeight || numericWeights.length === 0) {
-        repsSummary = activeSets.map((s) => s.reps).join(', ');
-      } else {
-        repsSummary = activeSets
-          .map((s) => `${s.weight !== '' ? `${s.weight}kg×` : ''}${s.reps}`)
-          .join(', ');
-      }
-      return { name: ex.name, weight: topWeight, reps: repsSummary };
+      const weightsSummary = activeSets
+        .map((s) => (s.weight === '' ? '' : String(s.weight)))
+        .filter((w) => w !== '')
+        .join(', ');
+      const repsSummary = activeSets.map((s) => String(s.reps)).join(', ');
+      return { name: ex.name, weight: weightsSummary, reps: repsSummary };
     });
 }
 
@@ -281,7 +267,10 @@ export function exportLogsToCsv(logsAsc: DailyLog[], profile: UserProfile): void
   const lines = [headers.join(',')];
   for (const r of logsAsc) {
     const exStr = (r.exercises || [])
-      .map((x) => `${x.name} ${x.weight !== '' ? `${x.weight}kg` : ''} ${x.reps || ''}`.trim())
+      .map((x) => {
+        const u = x.weightUnit === 'lbs' ? 'lbs' : 'kg';
+        return `${x.name} ${x.weight !== '' ? `${x.weight} ${u}` : ''} ${x.reps || ''}`.trim();
+      })
       .join(' | ');
     lines.push(
       [

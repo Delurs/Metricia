@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
-  Camera,
   Download,
   FileJson,
   Flame,
@@ -15,7 +14,6 @@ import {
 import { WeightTrendChart, filterSeriesByRange, type ChartRangeId } from './WeightTrendChart';
 import { computeStreak, computeWeightSeries, computeWoWTrend } from '../lib/analytics';
 import { formatFriendlyDate, formatShortDate, todayLocalISO } from '../lib/dates';
-import { isLocalStoragePersistent } from '../lib/storage';
 import type { DailyLog, UserProfile, WaistCheckIn } from '../types/metricia';
 
 interface ProgressTabProps {
@@ -49,7 +47,6 @@ export function ProgressTab({
 }: ProgressTabProps) {
   const [waistDate, setWaistDate] = useState(todayLocalISO());
   const [waistCm, setWaistCm] = useState('');
-  const [photosTaken, setPhotosTaken] = useState(false);
   const [chartRange, setChartRange] = useState<ChartRangeId>('ALL');
 
   const fullSeries = useMemo(() => computeWeightSeries(logsAsc), [logsAsc]);
@@ -80,13 +77,10 @@ export function ProgressTab({
     onAddWaistCheckIn({
       date: waistDate || todayLocalISO(),
       waistCm: Number(val.toFixed(1)),
-      photosTaken,
+      photosTaken: false,
     });
     setWaistCm('');
-    setPhotosTaken(false);
   }
-
-  const persistent = isLocalStoragePersistent();
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3.5">
@@ -245,19 +239,7 @@ export function ProgressTab({
           {/* Compact Import, Export & Backup Strip */}
           <section className="surface-card flex shrink-0 flex-wrap items-center justify-between gap-2.5 rounded-3xl px-4 py-3.5 xl:px-5">
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xs font-extrabold sm:text-sm">Backups &amp; Sync</h2>
-                <span
-                  className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
-                  style={
-                    persistent
-                      ? { backgroundColor: 'var(--emerald-soft)', color: 'var(--emerald-text)' }
-                      : { backgroundColor: 'var(--amber-soft)', color: 'var(--amber)' }
-                  }
-                >
-                  {persistent ? '● localStorage' : '● Session'}
-                </span>
-              </div>
+              <h2 className="text-xs font-extrabold sm:text-sm">Backups &amp; Sync</h2>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -402,7 +384,7 @@ export function ProgressTab({
             </div>
 
             <div className="grid shrink-0 grid-cols-12 items-center gap-2">
-              <div className="col-span-5">
+              <div className="col-span-6">
                 <input
                   type="date"
                   aria-label="Waist measurement date"
@@ -412,7 +394,7 @@ export function ProgressTab({
                   style={{ minHeight: '36px', padding: '5px 8px' }}
                 />
               </div>
-              <div className="relative col-span-4 flex items-center">
+              <div className="relative col-span-6 flex items-center">
                 <input
                   type="number"
                   step="0.1"
@@ -429,24 +411,6 @@ export function ProgressTab({
                   cm
                 </span>
               </div>
-              <label
-                title="Progress Photos Taken"
-                className="col-span-3 flex h-[36px] cursor-pointer items-center justify-center gap-1 rounded-xl text-[11px] font-semibold"
-                style={{
-                  backgroundColor: photosTaken ? 'var(--emerald-soft)' : 'var(--input)',
-                  color: photosTaken ? 'var(--emerald-text)' : 'var(--muted)',
-                  border: `1px solid ${photosTaken ? 'var(--emerald-border)' : 'var(--border)'}`,
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={photosTaken}
-                  onChange={(e) => setPhotosTaken(e.target.checked)}
-                  className="hidden"
-                />
-                <Camera className="h-3.5 w-3.5" />
-                <span>Photo</span>
-              </label>
             </div>
 
             <motion.button

@@ -1,12 +1,11 @@
 import { motion } from 'motion/react';
-import { ChevronDown, Moon, Sun, User } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import type { ThemeMode } from '../types/metricia';
 
 interface HeaderBarProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
-  onOpenProfile: () => void;
 }
 
 function getTimeGreeting(): string {
@@ -19,7 +18,6 @@ function getTimeGreeting(): string {
 export function HeaderBar({
   theme,
   onToggleTheme,
-  onOpenProfile,
 }: HeaderBarProps) {
   const greeting = getTimeGreeting();
   const isDark = theme === 'dark';
@@ -31,19 +29,13 @@ export function HeaderBar({
         <div className="flex items-center gap-2.5">
           <BrandLogo size={36} />
           <div>
-            <span className="text-lg font-extrabold tracking-tight" style={{ color: 'var(--text)' }}>
+            <span className="text-lg font-extrabold tracking-tight" style={{ color: '#138662' }}>
               Metricia
-            </span>
-            <span className="ml-2 text-[11px] font-medium" style={{ color: 'var(--muted)' }}>
-              Track &bull; Improve &bull; Thrive
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <ThemePillSwitch isDark={isDark} onToggle={onToggleTheme} />
-          <ProfileAvatarButton onClick={onOpenProfile} />
-        </div>
+        <ThemePillSwitch isDark={isDark} onToggle={onToggleTheme} />
       </div>
 
       {/* Main Greeting + Desktop Controls */}
@@ -60,11 +52,9 @@ export function HeaderBar({
           </p>
         </div>
 
-        {/* Desktop Theme Switch & Profile Button */}
-        <div className="hidden items-center gap-3.5 lg:flex">
+        {/* Desktop Theme Switch */}
+        <div className="hidden items-center lg:flex">
           <ThemePillSwitch isDark={isDark} onToggle={onToggleTheme} />
-          <div className="h-6 w-px" style={{ backgroundColor: 'var(--border-strong)' }} />
-          <ProfileAvatarButton onClick={onOpenProfile} />
         </div>
       </div>
     </header>
@@ -104,29 +94,5 @@ function ThemePillSwitch({ isDark, onToggle }: { isDark: boolean; onToggle: () =
         style={{ color: isDark ? 'var(--emerald-text)' : 'var(--muted)', opacity: isDark ? 1 : 0.6 }}
       />
     </div>
-  );
-}
-
-function ProfileAvatarButton({ onClick }: { onClick: () => void }) {
-  return (
-    <motion.button
-      type="button"
-      whileTap={{ scale: 0.96 }}
-      onClick={onClick}
-      aria-label="Open Profile & Plan Settings"
-      className="flex cursor-pointer items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-1.5 transition-colors hover:opacity-90"
-    >
-      <span
-        className="flex h-8 w-8 items-center justify-center rounded-full"
-        style={{
-          backgroundColor: 'var(--card-inner)',
-          border: '1px solid var(--border-strong)',
-          color: 'var(--text)',
-        }}
-      >
-        <User className="h-4 w-4" />
-      </span>
-      <ChevronDown className="h-3.5 w-3.5" style={{ color: 'var(--muted)' }} />
-    </motion.button>
   );
 }
