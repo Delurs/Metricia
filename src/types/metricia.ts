@@ -1,6 +1,6 @@
 export type ThemeMode = 'dark' | 'light';
 
-export type TabId = 'today' | 'progress' | 'history';
+export type TabId = 'today' | 'progress' | 'history' | 'advisor';
 
 export type DayTypeId = 'mwf' | 'tthu' | 'wknd';
 
@@ -85,7 +85,9 @@ export interface FoodItem {
   p: number;
   c: number;
   f: number;
-  source?: 'local' | 'off';
+  source?: 'local' | 'off' | 'ai' | 'custom';
+  aliases?: string[];
+  note?: string;
 }
 
 export interface WeightSeriesPoint {

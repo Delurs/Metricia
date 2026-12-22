@@ -1,16 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
     <linearGradient id="m-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#15221B" />
-      <stop offset="100%" stop-color="#0D1318" />
+      <stop offset="0%" stop-color="#111D26" />
+      <stop offset="100%" stop-color="#0B1117" />
     </linearGradient>
-    <linearGradient id="m-stroke" x1="12" y1="46" x2="52" y2="16" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#34D399" />
-      <stop offset="55%" stop-color="#10B981" />
-      <stop offset="100%" stop-color="#38BDF8" />
+    <linearGradient id="m-left" x1="12" y1="47" x2="25" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#19A977" />
+      <stop offset="100%" stop-color="#3DF0A8" />
+    </linearGradient>
+    <linearGradient id="m-mid" x1="25" y1="17" x2="39" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#157A58" />
+      <stop offset="100%" stop-color="#3DF0A8" />
+    </linearGradient>
+    <linearGradient id="m-right" x1="39" y1="17" x2="52" y2="47" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2AD595" />
+      <stop offset="100%" stop-color="#158F65" />
     </linearGradient>
   </defs>
-  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#m-bg)" stroke="#34D399" stroke-opacity="0.32" stroke-width="2" />
-  <path d="M14 43L23.5 24L32 36.5L40.5 20L50 43" stroke="url(#m-stroke)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="40.5" cy="20" r="3.5" fill="#38BDF8" />
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#m-bg)" stroke="#2CE098" stroke-opacity="0.35" stroke-width="2" />
+  <path d="M24.5 18L32 35L39.5 18" stroke="url(#m-mid)" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M13.5 45L24.5 18" stroke="url(#m-left)" stroke-width="7.2" stroke-linecap="round" />
+  <path d="M39.5 18L50.5 45" stroke="url(#m-right)" stroke-width="7.2" stroke-linecap="round" />
 </svg>

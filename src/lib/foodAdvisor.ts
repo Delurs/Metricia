@@ -1,13 +1,163 @@
 import { LOCAL_FOOD_DATABASE } from '../constants/defaults';
 import type { DayTypeTarget, FoodItem } from '../types/metricia';
 
+const STOP_WORDS = new Set([
+  'i',
+  'im',
+  'ive',
+  'just',
+  'ate',
+  'eat',
+  'eating',
+  'had',
+  'have',
+  'having',
+  'drank',
+  'drink',
+  'drinking',
+  'bought',
+  'ordered',
+  'consumed',
+  'from',
+  'at',
+  'in',
+  'on',
+  'the',
+  'a',
+  'an',
+  'some',
+  'this',
+  'that',
+  'these',
+  'those',
+  'my',
+  'for',
+  'of',
+  'to',
+  'can',
+  'could',
+  'should',
+  'would',
+  'may',
+  'is',
+  'it',
+  'ok',
+  'okay',
+  'fine',
+  'good',
+  'allowed',
+  'healthy',
+  'breakfast',
+  'lunch',
+  'dinner',
+  'snack',
+  'merienda',
+  'today',
+  'tonight',
+  'earlier',
+  'about',
+  'what',
+  'how',
+  'many',
+  'much',
+  'calories',
+  'macros',
+  'nutrition',
+  'facts',
+]);
+
+function normalizeSpelling(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/['’`]/g, '')
+    .replace(/\bsandwhich(es)?\b/g, 'sandwich')
+    .replace(/\bspagetti\b/g, 'spaghetti')
+    .replace(/\b7[\s-]*eleven\b/g, '7 eleven')
+    .replace(/\b7[\s-]*11\b/g, '7 eleven')
+    .replace(/\b711\b/g, '7 eleven')
+    .replace(/\buncle\s+john\b/g, 'uncle johns')
+    .replace(/\bministop\b/g, 'uncle johns ministop')
+    .replace(/\bmc\s*donald'?s?\b/g, 'mcdonalds')
+    .replace(/[?!.,;:/()+-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function cleanNaturalFoodQuery(raw: string): string {
   let q = String(raw || '').trim();
   q = q.replace(/[?!.]+$/g, '').trim();
   q = q.replace(/^(hey|hi|hello)\s+/i, '');
+  q = q.replace(
+    /^(i\s+(just\s+)?)?(ate|had|drank|ordered|bought|consumed|want\s+to\s+eat|wanna\s+eat)\s+(some|a|an|this|these|my)?\s*/i,
+    '',
+  );
   q = q.replace(/^(can|could|should|may)\s+i\s+(eat|have|drink|fit|take)\s+(this|these|some|a|an|my)?\s*/i, '');
   q = q.replace(/^is\s+(.+?)\s+(ok|okay|fine|good|allowed|healthy)(\s+to\s+eat)?$/i, '$1');
   return q.trim() || raw.trim();
+}
+
+export function extractFoodTokens(raw: string): string[] {
+  const norm = normalizeSpelling(cleanNaturalFoodQuery(raw));
+  return norm
+    .split(' ')
+    .map((t) => t.trim())
+    .filter((t) => t.length > 0 && !STOP_WORDS.has(t) && !/^\d+$/.test(t));
+}
+
+function isMultiFoodComboQuery(raw: string): boolean {
+  const cleaned = cleanNaturalFoodQuery(raw).toLowerCase();
+  return /\b(and|plus)\b/.test(cleaned) || cleaned.includes('+');
+}
+
+interface ScoredItem {
+  item: FoodItem;
+  score: number;
+  fullMatch: boolean;
+}
+
+function scoreLocalDatabase(rawQuery: string, customFoods: FoodItem[]): ScoredItem[] {
+  const cleanedNorm = normalizeSpelling(cleanNaturalFoodQuery(rawQuery));
+  const tokens = extractFoodTokens(rawQuery);
+  // Keep "7" when paired with "eleven"
+  if (cleanedNorm.includes('7 eleven') && !tokens.includes('7')) {
+    tokens.push('7');
+  }
+
+  if (tokens.length === 0 && !cleanedNorm) return [];
+
+  const pool: FoodItem[] = [...customFoods, ...LOCAL_FOOD_DATABASE];
+  const scored: ScoredItem[] = [];
+
+  for (const item of pool) {
+    const hay = normalizeSpelling(`${item.name} ${(item.aliases ?? []).join(' ')}`);
+    let matchedCount = 0;
+    for (const tk of tokens) {
+      const singular = tk.length > 4 && tk.endsWith('s') ? tk.slice(0, -1) : tk;
+      if (hay.includes(tk) || (singular !== tk && hay.includes(singular))) {
+        matchedCount++;
+      }
+    }
+
+    if (tokens.length === 0) {
+      if (hay.includes(cleanedNorm)) {
+        scored.push({ item, score: 100, fullMatch: true });
+      }
+      continue;
+    }
+
+    const ratio = matchedCount / tokens.length;
+    if (matchedCount === 0 || ratio < 0.5) continue;
+
+    const fullMatch = matchedCount === tokens.length;
+    let score = ratio * 80 + matchedCount * 12;
+    if (fullMatch) score += 35;
+    if (normalizeSpelling(item.name).includes(cleanedNorm)) score += 25;
+    if (item.source === 'custom') score += 8;
+
+    scored.push({ item, score, fullMatch });
+  }
+
+  return scored.sort((a, b) => b.score - a.score);
 }
 
 interface OffProductRaw {
@@ -56,62 +206,230 @@ function normalizeOffProduct(prod?: OffProductRaw | null): FoodItem | null {
   };
 }
 
-export async function searchFoodDatabase(rawQuery: string): Promise<FoodItem[]> {
-  const cleaned = cleanNaturalFoodQuery(rawQuery);
-  const qLower = cleaned.toLowerCase();
+interface GeminiFoodEstimateRaw {
+  items?: Array<{
+    name?: string;
+    serving?: string;
+    kcal?: number;
+    p?: number;
+    c?: number;
+    f?: number;
+    note?: string;
+  }>;
+}
 
-  const localMatches = LOCAL_FOOD_DATABASE.filter((item) => {
-    const hay = item.name.toLowerCase();
-    return (
-      hay.includes(qLower) ||
-      qLower
-        .split(/\s+/)
-        .filter((w) => w.length > 2)
-        .every((w) => hay.includes(w))
-    );
-  });
+export async function estimateFoodWithGemini(rawQuery: string, apiKey: string): Promise<FoodItem[]> {
+  const cleanKey = apiKey.trim();
+  if (!cleanKey) {
+    throw new Error('Add your free Gemini API key first to use AI estimation.');
+  }
 
-  const apiMatches: FoodItem[] = [];
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 4200);
-  try {
-    if (/^\d{8,14}$/.test(cleaned)) {
+  const prompt = `You are a precision sports nutritionist with deep knowledge of Philippine convenience stores (7-Eleven PH, Uncle John's/Ministop, Lawson, FamilyMart), Philippine street foods (tusok-tusok, siomai, ihaw, merienda), Filipino fast-food chains (Jollibee, McDo PH, Mang Inasal, Chowking, KFC PH), karinderya ulam, and global foods.
+
+User query: "${rawQuery.trim()}"
+
+Return realistic, honest calorie and macro estimates in strict JSON with this exact shape:
+{
+  "items": [
+    {
+      "name": "Clear descriptive food/brand name",
+      "serving": "Realistic serving size matching the user's stated quantity (or 1 standard serving if unspecified)",
+      "kcal": 350,
+      "p": 22,
+      "c": 28,
+      "f": 16,
+      "note": "Brief 1-sentence basis for this estimate (e.g. breading/oil, standard PH store portion, or combo breakdown)."
+    }
+  ]
+}
+
+Rules:
+- Return 1 to 3 items in "items".
+- Item 1 MUST directly represent the full meal/quantity described by the user.
+- If preparation could vary (e.g. steamed vs fried, with rice vs no rice), include 1-2 common variants as Items 2-3.
+- Ensure kcal roughly aligns with (4*p + 4*c + 9*f). Round kcal to an integer and p/c/f to at most 1 decimal.`;
+
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  let lastErr = 'Gemini AI estimation failed';
+
+  for (const model of models) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 9000);
+    try {
       const resp = await fetch(
-        `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleaned)}.json?fields=product_name,brands,serving_size,serving_quantity,nutriments`,
-        { signal: controller.signal },
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: 'application/json',
+            },
+          }),
+        },
       );
-      if (resp.ok) {
-        const data = (await resp.json()) as { product?: OffProductRaw };
-        const norm = normalizeOffProduct(data.product);
-        if (norm) apiMatches.push(norm);
+
+      if (!resp.ok) {
+        if (resp.status === 400 || resp.status === 403) {
+          throw new Error('Invalid Gemini API key — double-check your key from Google AI Studio.');
+        }
+        if (resp.status === 429) {
+          throw new Error('Gemini free-tier rate limit reached — wait a moment and try again.');
+        }
+        lastErr = `Gemini API HTTP ${resp.status}`;
+        continue;
       }
-    } else {
-      const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(cleaned)}&search_simple=1&action=process&json=1&page_size=6&fields=product_name,brands,serving_size,serving_quantity,nutriments`;
-      const resp = await fetch(url, { signal: controller.signal });
-      if (resp.ok) {
-        const data = (await resp.json()) as { products?: OffProductRaw[] };
-        if (Array.isArray(data.products)) {
-          for (const p of data.products) {
-            const norm = normalizeOffProduct(p);
-            if (norm) apiMatches.push(norm);
-            if (apiMatches.length >= 5) break;
+
+      const json = (await resp.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+      if (!rawText) continue;
+
+      const cleanedJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+      const parsed = JSON.parse(cleanedJson) as GeminiFoodEstimateRaw;
+      if (!Array.isArray(parsed.items)) continue;
+
+      const validItems: FoodItem[] = parsed.items
+        .filter((x) => Boolean(x && x.name && Number(x.kcal) > 0))
+        .slice(0, 3)
+        .map((x) => ({
+          name: String(x.name).trim(),
+          serving: String(x.serving || '1 serving').trim(),
+          kcal: Math.max(1, Math.round(Number(x.kcal) || 0)),
+          p: Math.max(0, Number(Number(x.p || 0).toFixed(1))),
+          c: Math.max(0, Number(Number(x.c || 0).toFixed(1))),
+          f: Math.max(0, Number(Number(x.f || 0).toFixed(1))),
+          source: 'ai' as const,
+          note: x.note ? String(x.note).trim() : undefined,
+        }));
+
+      if (validItems.length > 0) {
+        return validItems;
+      }
+    } catch (err) {
+      if (err instanceof Error && (err.message.includes('Invalid Gemini') || err.message.includes('rate limit'))) {
+        throw err;
+      }
+      lastErr = err instanceof Error ? err.message : lastErr;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  throw new Error(lastErr);
+}
+
+export interface FoodSearchOptions {
+  customFoods?: FoodItem[];
+  geminiApiKey?: string;
+  forceAi?: boolean;
+}
+
+export interface FoodSearchResponse {
+  items: FoodItem[];
+  usedAi: boolean;
+  aiError?: string;
+}
+
+export async function searchFoodDatabase(
+  rawQuery: string,
+  options: FoodSearchOptions = {},
+): Promise<FoodSearchResponse> {
+  const { customFoods = [], geminiApiKey = '', forceAi = false } = options;
+  const cleaned = cleanNaturalFoodQuery(rawQuery);
+  const tokens = extractFoodTokens(rawQuery);
+  const isBarcode = /^\d{8,14}$/.test(cleaned);
+
+  // Explicit "Ask AI" request
+  if (forceAi && geminiApiKey.trim()) {
+    const aiItems = await estimateFoodWithGemini(rawQuery, geminiApiKey);
+    const localFallbacks = scoreLocalDatabase(rawQuery, customFoods).map((s) => s.item);
+    return {
+      items: [...aiItems, ...localFallbacks].slice(0, 8),
+      usedAi: true,
+    };
+  }
+
+  const scoredLocal = isBarcode ? [] : scoreLocalDatabase(rawQuery, customFoods);
+  const hasHighConfidenceLocal = scoredLocal.some((s) => s.fullMatch) && !isMultiFoodComboQuery(rawQuery);
+
+  // Query Open Food Facts for barcodes or packaged terms
+  const apiMatches: FoodItem[] = [];
+  const offSearchTerm = isBarcode ? cleaned : tokens.join(' ') || cleaned;
+
+  if (offSearchTerm && (!hasHighConfidenceLocal || isBarcode)) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 3800);
+    try {
+      if (isBarcode) {
+        const resp = await fetch(
+          `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleaned)}.json?fields=product_name,brands,serving_size,serving_quantity,nutriments`,
+          { signal: controller.signal },
+        );
+        if (resp.ok) {
+          const data = (await resp.json()) as { product?: OffProductRaw };
+          const norm = normalizeOffProduct(data.product);
+          if (norm) apiMatches.push(norm);
+        }
+      } else {
+        const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(offSearchTerm)}&search_simple=1&action=process&json=1&page_size=5&fields=product_name,brands,serving_size,serving_quantity,nutriments`;
+        const resp = await fetch(url, { signal: controller.signal });
+        if (resp.ok) {
+          const data = (await resp.json()) as { products?: OffProductRaw[] };
+          if (Array.isArray(data.products)) {
+            for (const p of data.products) {
+              const norm = normalizeOffProduct(p);
+              if (norm) apiMatches.push(norm);
+              if (apiMatches.length >= 4) break;
+            }
           }
         }
       }
+    } catch {
+      // Offline / timeout fallback
+    } finally {
+      window.clearTimeout(timer);
     }
-  } catch {
-    // Graceful offline / timeout fallback to local database
-  } finally {
-    window.clearTimeout(timer);
   }
 
-  const combined = [...localMatches];
+  const combined: FoodItem[] = scoredLocal.map((s) => s.item);
   for (const m of apiMatches) {
     if (!combined.some((c) => c.name.toLowerCase() === m.name.toLowerCase())) {
       combined.push(m);
     }
   }
-  return combined.slice(0, 6);
+
+  // Automatic Layer 3 Gemini AI Fallback when key is present and query isn't an exact local/barcode hit
+  if (geminiApiKey.trim() && !isBarcode && (!hasHighConfidenceLocal || combined.length === 0)) {
+    try {
+      const aiItems = await estimateFoodWithGemini(rawQuery, geminiApiKey);
+      const merged: FoodItem[] = [...aiItems];
+      for (const item of combined) {
+        if (!merged.some((m) => m.name.toLowerCase() === item.name.toLowerCase())) {
+          merged.push(item);
+        }
+      }
+      return {
+        items: merged.slice(0, 8),
+        usedAi: true,
+      };
+    } catch (err) {
+      return {
+        items: combined.slice(0, 8),
+        usedAi: false,
+        aiError: err instanceof Error ? err.message : 'AI lookup unavailable',
+      };
+    }
+  }
+
+  return {
+    items: combined.slice(0, 8),
+    usedAi: false,
+  };
 }
 
 export interface FoodAdviceEvaluation {

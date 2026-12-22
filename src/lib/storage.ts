@@ -1,5 +1,5 @@
 import { createDefaultProfile, SPLIT_PROGRAMS } from '../constants/defaults';
-import type { DailyLog, PersistedData, ThemeMode, UserProfile } from '../types/metricia';
+import type { DailyLog, FoodItem, PersistedData, ThemeMode, UserProfile } from '../types/metricia';
 
 const DATA_KEY = 'metricia_data_v2';
 const LEGACY_DATA_KEY = 'workout_journey_tracker_v1';
@@ -7,6 +7,8 @@ const PROFILE_KEY = 'metricia_profile_v2';
 const LEGACY_PROFILE_KEY = 'workout_journey_profile_v2';
 const THEME_KEY = 'metricia_theme_v2';
 const LEGACY_THEME_KEY = 'workout_journey_theme_v1';
+const GEMINI_KEY_STORAGE = 'metricia_gemini_api_key_v1';
+const CUSTOM_FOODS_KEY = 'metricia_custom_foods_v1';
 
 const memoryFallback = new Map<string, string>();
 let persistentAvailable = true;
@@ -163,4 +165,40 @@ export function loadPersistedData(): PersistedData {
 
 export function savePersistedData(data: PersistedData): void {
   safeSet(DATA_KEY, JSON.stringify(data));
+}
+
+export function loadGeminiApiKey(): string {
+  return (safeGet(GEMINI_KEY_STORAGE) ?? '').trim();
+}
+
+export function saveGeminiApiKey(apiKey: string): void {
+  const trimmed = apiKey.trim();
+  if (!trimmed) {
+    try {
+      window.localStorage.removeItem(GEMINI_KEY_STORAGE);
+    } catch {
+      memoryFallback.delete(GEMINI_KEY_STORAGE);
+    }
+    return;
+  }
+  safeSet(GEMINI_KEY_STORAGE, trimmed);
+}
+
+export function loadCustomFoods(): FoodItem[] {
+  const raw = safeGet(CUSTOM_FOODS_KEY);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is FoodItem =>
+        Boolean(item && typeof item === 'object' && typeof item.name === 'string' && typeof item.kcal === 'number'),
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomFoods(items: FoodItem[]): void {
+  safeSet(CUSTOM_FOODS_KEY, JSON.stringify(items));
 }

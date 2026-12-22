@@ -1,25 +1,36 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { FitnessSummaryCard } from './components/FitnessSummaryCard';
+import { FoodAdvisorTab } from './components/FoodAdvisorTab';
 import { HeaderBar } from './components/HeaderBar';
 import { HistoryTab } from './components/HistoryTab';
 import { ProfileModal } from './components/ProfileModal';
+import { ProgressOverviewCard } from './components/ProgressOverviewCard';
 import { ProgressTab } from './components/ProgressTab';
+import { RecentActivityCard } from './components/RecentActivityCard';
+import { SidebarNav } from './components/SidebarNav';
 import { Toast } from './components/Toast';
-import { TodayLogTab } from './components/TodayLogTab';
+import { TodayLogTab, type LogModuleView } from './components/TodayLogTab';
+import { SPLIT_PROGRAMS } from './constants/defaults';
 import { getLatestLoggedWeight, getSortedLogsAsc } from './lib/analytics';
-import { formatShortDate, todayLocalISO } from './lib/dates';
+import { formatShortDate, inferDayTypeFromDate, todayLocalISO } from './lib/dates';
 import { exportFullBackupJson, exportLogsToCsv, importCronometerCsv } from './lib/importers';
 import {
+  loadCustomFoods,
+  loadGeminiApiKey,
   loadPersistedData,
   loadProfile,
   loadTheme,
   mergeWithDefaultProfile,
+  saveCustomFoods,
+  saveGeminiApiKey,
   savePersistedData,
   saveProfile,
   saveTheme,
 } from './lib/storage';
 import type {
   DailyLog,
+  FoodItem,
   PersistedData,
   SplitProgramId,
   TabId,
@@ -32,9 +43,12 @@ export function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
   const [profile, setProfile] = useState<UserProfile>(() => loadProfile());
   const [data, setData] = useState<PersistedData>(() => loadPersistedData());
+  const [geminiApiKey, setGeminiApiKey] = useState<string>(() => loadGeminiApiKey());
+  const [customFoods, setCustomFoods] = useState<FoodItem[]>(() => loadCustomFoods());
 
   const [activeTab, setActiveTab] = useState<TabId>('today');
   const [selectedDate, setSelectedDate] = useState<string>(() => todayLocalISO());
+  const [requestedModule, setRequestedModule] = useState<LogModuleView | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -61,11 +75,11 @@ export function App() {
     saveTheme(theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#0b0d11' : '#f5f7fa');
+      meta.setAttribute('content', theme === 'dark' ? '#0b1117' : '#f2f7f5');
     }
   }, [theme]);
 
-  // Keyboard shortcuts: Alt+1 / Alt+2 / Alt+3 for instant tab switching
+  // Keyboard shortcuts: Alt+1..4 for instant tab switching
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!e.altKey) return;
@@ -78,6 +92,9 @@ export function App() {
       } else if (e.key === '3') {
         e.preventDefault();
         setActiveTab('history');
+      } else if (e.key === '4') {
+        e.preventDefault();
+        setActiveTab('advisor');
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -111,6 +128,64 @@ export function App() {
     notify(`Saved log for ${formatShortDate(log.date)} ✓`);
   }
 
+  function handleAddFoodMacros(
+    dateISO: string,
+    added: { kcal: number; p: number; c: number; f: number },
+    foodName: string,
+  ) {
+    const existing = data.logs[dateISO];
+    const inferredDt = inferDayTypeFromDate(dateISO);
+    const dtTarget = profile.dayTypes[existing?.dayType ?? inferredDt] ?? profile.dayTypes.mwf;
+    const defaultSess = inferredDt === 'mwf' ? 'Rest Day' : SPLIT_PROGRAMS[profile.splitProgram].sessions[1];
+
+    const updatedLog: DailyLog = existing
+      ? {
+          ...existing,
+          calories: (existing.calories ?? 0) + added.kcal,
+          protein: (existing.protein ?? 0) + added.p,
+          carbs: (existing.carbs ?? 0) + added.c,
+          fat: (existing.fat ?? 0) + added.f,
+          updatedAt: new Date().toISOString(),
+        }
+      : {
+          date: dateISO,
+          dayType: inferredDt,
+          targetKcal: dtTarget.kcal,
+          targetProtein: dtTarget.protein || 145,
+          morningWeight: null,
+          sleepHours: 7.5,
+          energyLevel: 7,
+          calories: added.kcal,
+          protein: added.p,
+          carbs: added.c,
+          fat: added.f,
+          splitProgram: profile.splitProgram,
+          session: defaultSess,
+          exercises: [],
+          feel: defaultSess === 'Rest Day' ? 'Rest' : 'Normal',
+          cardioMode: 'Air Walker',
+          cardioDuration: null,
+          cardioTimeFinished: '',
+          cardioAvgHr: null,
+          cardioMaxHr: null,
+          inZone2: null,
+          watchKcal: null,
+          dailySteps: null,
+          updatedAt: new Date().toISOString(),
+        };
+
+    const nextData: PersistedData = {
+      ...data,
+      logs: {
+        ...data.logs,
+        [dateISO]: updatedLog,
+      },
+    };
+    setData(nextData);
+    savePersistedData(nextData);
+    notify(`Added ${foodName} (+${added.kcal} kcal, +${added.p}g P) ✓`);
+  }
+
   function handleChangeSplitPreference(prog: SplitProgramId) {
     if (profile.splitProgram === prog) return;
     const nextProf = { ...profile, splitProgram: prog };
@@ -124,10 +199,38 @@ export function App() {
     notify('Profile & daily macro targets updated ✓');
   }
 
+  function handleSaveGeminiKey(nextKey: string) {
+    const clean = nextKey.trim();
+    setGeminiApiKey(clean);
+    saveGeminiApiKey(clean);
+    notify(clean ? 'Gemini AI key saved in local browser ✓' : 'Gemini AI key removed');
+  }
+
+  function handleSaveCustomFood(food: FoodItem) {
+    const filtered = customFoods.filter((c) => c.name.toLowerCase() !== food.name.toLowerCase());
+    const next = [{ ...food, source: 'custom' as const }, ...filtered];
+    setCustomFoods(next);
+    saveCustomFoods(next);
+    notify(`Saved "${food.name.split('(')[0].trim()}" to your offline foods ✓`);
+  }
+
+  function handleDeleteCustomFood(foodName: string) {
+    const next = customFoods.filter((c) => c.name !== foodName);
+    setCustomFoods(next);
+    saveCustomFoods(next);
+    notify('Removed saved food');
+  }
+
   function handleEditHistoryDate(dateISO: string) {
     setSelectedDate(dateISO);
+    setRequestedModule('checkin');
     setActiveTab('today');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function handleSelectRecentDate(dateISO: string) {
+    setSelectedDate(dateISO);
+    setRequestedModule('checkin');
+    setActiveTab('today');
   }
 
   function handleDeleteHistoryDate(dateISO: string) {
@@ -231,92 +334,161 @@ export function App() {
   }
 
   return (
-    <div className="relative min-h-screen pb-16">
-      {/* Subtle Top Ambient Radial Glow */}
-      <div
+    <div className="relative flex min-h-screen overflow-x-clip lg:h-screen lg:overflow-hidden">
+      {/* Decorative Organic Emerald Waves (Top-Right & Right Edge, matching Mockup) */}
+      <svg
+        viewBox="0 0 760 520"
+        fill="none"
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-80"
-        style={{ background: 'var(--glow-top)' }}
+        className="pointer-events-none fixed right-0 top-0 z-0 h-[400px] w-[540px] select-none sm:w-[680px]"
+      >
+        <path
+          d="M210 0C258 96 346 142 466 86C564 40 658 58 760 130V0H210Z"
+          fill="var(--wave-primary)"
+        />
+        <path
+          d="M420 0C470 156 598 228 760 170V380C684 316 590 338 518 260C444 180 392 84 420 0Z"
+          fill="var(--wave-secondary)"
+        />
+      </svg>
+
+      {/* Left Navigation Sidebar (+ Mobile Bottom Bar) */}
+      <SidebarNav
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onOpenSettings={() => setProfileOpen(true)}
+        profile={profile}
+        effectiveCurrentWeight={effectiveCurrentWeight}
+        totalLogsCount={logsAsc.length}
       />
 
-      <div className="relative mx-auto max-w-[940px] px-4 pt-6 sm:px-6">
-        <HeaderBar
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-          theme={theme}
-          onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-          onOpenProfile={() => setProfileOpen(true)}
-          profile={profile}
-          effectiveCurrentWeight={effectiveCurrentWeight}
-          totalLogsCount={logsAsc.length}
-        />
+      {/* Main Single-Screen Command Center Workspace */}
+      <div className="relative z-10 flex flex-1 flex-col pb-20 lg:h-screen lg:overflow-hidden lg:pb-0">
+        <div className="mx-auto flex h-full w-full max-w-[1340px] flex-col px-4 pt-4 pb-4 sm:px-6 lg:px-8">
+          <HeaderBar
+            theme={theme}
+            onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            onOpenProfile={() => setProfileOpen(true)}
+          />
 
-        {/* Fluent Spring-Crossfade Tab Viewport */}
-        <main>
-          <AnimatePresence mode="wait">
-            {activeTab === 'today' && (
-              <motion.div
-                key="tab-today"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <TodayLogTab
-                  selectedDate={selectedDate}
-                  onChangeDate={setSelectedDate}
-                  existingLog={data.logs[selectedDate]}
-                  profile={profile}
-                  onSaveLog={handleSaveDailyLog}
-                  onChangeSplitPreference={handleChangeSplitPreference}
-                  onImportCronometerFile={handleCronometerCsvFile}
-                  onNotify={notify}
-                />
-              </motion.div>
-            )}
+          <main className="flex-1 min-h-0">
+            <AnimatePresence mode="wait">
+              {activeTab === 'today' && (
+                <motion.div
+                  key="tab-today"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="grid h-full min-h-0 grid-cols-1 gap-3.5 lg:grid-cols-12 lg:grid-rows-[minmax(0,1.12fr)_minmax(0,0.88fr)]"
+                >
+                  {/* Top-Left: Today's Log 2x2 Hub + Inline Module Workspace */}
+                  <div className="min-h-0 lg:col-span-7">
+                    <TodayLogTab
+                      selectedDate={selectedDate}
+                      onChangeDate={setSelectedDate}
+                      existingLog={data.logs[selectedDate]}
+                      profile={profile}
+                      onSaveLog={handleSaveDailyLog}
+                      onChangeSplitPreference={handleChangeSplitPreference}
+                      onImportCronometerFile={handleCronometerCsvFile}
+                      onNotify={notify}
+                      requestedModule={requestedModule}
+                      onClearRequestedModule={() => setRequestedModule(null)}
+                    />
+                  </div>
 
-            {activeTab === 'progress' && (
-              <motion.div
-                key="tab-progress"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <ProgressTab
-                  logsAsc={logsAsc}
-                  logsMap={data.logs}
-                  checkins={data.checkins}
-                  profile={profile}
-                  onAddWaistCheckIn={handleAddWaistCheckIn}
-                  onDeleteWaistCheckIn={handleDeleteWaistCheckIn}
-                  onExportCsv={handleExportCsv}
-                  onExportJson={handleExportJson}
-                  onImportJsonFile={handleImportJsonFile}
-                  onImportCronometerFile={handleCronometerCsvFile}
-                  onNotify={notify}
-                />
-              </motion.div>
-            )}
+                  {/* Top-Right: Your Fitness Summary Ring & Telemetry */}
+                  <div className="min-h-0 lg:col-span-5">
+                    <FitnessSummaryCard logsAsc={logsAsc} logsMap={data.logs} />
+                  </div>
 
-            {activeTab === 'history' && (
-              <motion.div
-                key="tab-history"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <HistoryTab
-                  logsAsc={logsAsc}
-                  profile={profile}
-                  onEditDate={handleEditHistoryDate}
-                  onDeleteDate={handleDeleteHistoryDate}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </main>
+                  {/* Bottom-Left: Progress Overview Spline Chart */}
+                  <div className="min-h-0 lg:col-span-7">
+                    <ProgressOverviewCard logsAsc={logsAsc} startWeight={profile.startWeight} />
+                  </div>
+
+                  {/* Bottom-Right: Recent Activity Timeline */}
+                  <div className="min-h-0 lg:col-span-5">
+                    <RecentActivityCard
+                      logsAsc={logsAsc}
+                      onViewAll={() => setActiveTab('history')}
+                      onSelectDate={handleSelectRecentDate}
+                    />
+                  </div>
+                </motion.div>
+              )}
+
+              {activeTab === 'progress' && (
+                <motion.div
+                  key="tab-progress"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="h-full min-h-0"
+                >
+                  <ProgressTab
+                    logsAsc={logsAsc}
+                    logsMap={data.logs}
+                    checkins={data.checkins}
+                    profile={profile}
+                    onAddWaistCheckIn={handleAddWaistCheckIn}
+                    onDeleteWaistCheckIn={handleDeleteWaistCheckIn}
+                    onExportCsv={handleExportCsv}
+                    onExportJson={handleExportJson}
+                    onImportJsonFile={handleImportJsonFile}
+                    onImportCronometerFile={handleCronometerCsvFile}
+                    onNotify={notify}
+                  />
+                </motion.div>
+              )}
+
+              {activeTab === 'history' && (
+                <motion.div
+                  key="tab-history"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="h-full min-h-0"
+                >
+                  <HistoryTab
+                    logsAsc={logsAsc}
+                    profile={profile}
+                    onEditDate={handleEditHistoryDate}
+                    onDeleteDate={handleDeleteHistoryDate}
+                  />
+                </motion.div>
+              )}
+
+              {activeTab === 'advisor' && (
+                <motion.div
+                  key="tab-advisor"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="h-full min-h-0"
+                >
+                  <FoodAdvisorTab
+                    selectedDate={selectedDate}
+                    onChangeDate={setSelectedDate}
+                    existingLog={data.logs[selectedDate]}
+                    profile={profile}
+                    geminiApiKey={geminiApiKey}
+                    customFoods={customFoods}
+                    onSaveGeminiApiKey={handleSaveGeminiKey}
+                    onSaveCustomFood={handleSaveCustomFood}
+                    onDeleteCustomFood={handleDeleteCustomFood}
+                    onAddFoodMacros={handleAddFoodMacros}
+                    onNotify={notify}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </main>
+        </div>
       </div>
 
       <ProfileModal
@@ -324,8 +496,10 @@ export function App() {
         profile={profile}
         effectiveCurrentWeight={effectiveCurrentWeight}
         latestLoggedWeight={getLatestLoggedWeight(data.logs)}
+        geminiApiKey={geminiApiKey}
         onClose={() => setProfileOpen(false)}
         onSaveProfile={handleSaveProfile}
+        onSaveGeminiApiKey={handleSaveGeminiKey}
       />
 
       <Toast message={toastMsg} />

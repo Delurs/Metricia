@@ -48,9 +48,9 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex h-full min-h-0 flex-col gap-3.5">
       {/* Search & Filter Header Card */}
-      <div className="surface-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 sm:px-5">
+      <div className="surface-card flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-3xl p-3.5 sm:px-5">
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
@@ -65,17 +65,17 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
                 key={f.id}
                 type="button"
                 onClick={() => setFilter(f.id)}
-                className="relative cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition-colors"
-                style={{ color: active ? 'var(--emerald-text)' : 'var(--muted)' }}
+                className="relative cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-colors"
+                style={{ color: active ? 'var(--cta-text)' : 'var(--muted)' }}
               >
                 {active && (
                   <motion.div
                     layoutId="metricia-history-filter"
                     transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                    className="absolute inset-0 rounded-xl"
+                    className="absolute inset-0 rounded-full"
                     style={{
-                      backgroundColor: 'var(--emerald-soft)',
-                      border: '1px solid var(--emerald-border)',
+                      backgroundColor: 'var(--emerald)',
+                      boxShadow: '0 4px 14px -2px var(--emerald-glow)',
                     }}
                   />
                 )}
@@ -87,7 +87,7 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
 
         <div className="relative w-full sm:w-64">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
             style={{ color: 'var(--muted)' }}
           />
           <input
@@ -95,16 +95,16 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search date, session, lift..."
-            className="metricia-input pl-8 text-xs"
-            style={{ minHeight: '38px', padding: '7px 12px 7px 30px' }}
+            className="metricia-input pl-9 text-xs"
+            style={{ minHeight: '38px', padding: '7px 12px 7px 34px', borderRadius: '999px' }}
           />
         </div>
       </div>
 
       {/* Entries List */}
       {filteredDesc.length === 0 ? (
-        <div className="surface-card rounded-2xl px-6 py-12 text-center">
-          <p className="text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>
+        <div className="surface-card rounded-3xl px-6 py-14 text-center">
+          <p className="text-sm font-bold" style={{ color: 'var(--text-secondary)' }}>
             {logsAsc.length === 0 ? 'No daily logs saved yet' : 'No entries match your current filter'}
           </p>
           <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
@@ -114,7 +114,7 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="metricia-scroll flex-1 min-h-0 space-y-3 overflow-y-auto pr-1">
           <AnimatePresence initial={false}>
             {filteredDesc.map((entry) => {
               const dtInfo = profile.dayTypes[entry.dayType] ?? profile.dayTypes.mwf;
@@ -129,42 +129,45 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.98 }}
                   transition={{ duration: 0.2 }}
-                  className="surface-card space-y-3 rounded-2xl p-4 sm:p-5"
+                  className="surface-card space-y-3.5 rounded-3xl p-5 sm:p-6"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-extrabold" style={{ color: 'var(--text)' }}>
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{
+                          backgroundColor: 'var(--emerald)',
+                          boxShadow: '0 0 8px var(--emerald-glow)',
+                        }}
+                      />
+                      <h3 className="text-sm font-extrabold sm:text-[15px]" style={{ color: 'var(--text)' }}>
                         {formatFriendlyDate(entry.date)}
                       </h3>
                       <span
                         className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                         style={{
-                          backgroundColor: 'var(--sky-soft)',
-                          color: 'var(--sky)',
-                          border: '1px solid var(--sky-border)',
+                          backgroundColor: 'var(--emerald-soft)',
+                          color: 'var(--emerald-text)',
+                          border: '1px solid var(--emerald-border)',
                         }}
                       >
                         {dtInfo.label}
                       </span>
                       <span
                         className="tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                        style={{ backgroundColor: 'var(--pill)', color: 'var(--muted)' }}
+                        style={{ backgroundColor: 'var(--card-inner)', color: 'var(--muted)' }}
                       >
                         Sleep {entry.sleepHours}h · Energy {entry.energyLevel}/10
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.95 }}
                         onClick={() => onEditDate(entry.date)}
-                        className="flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold"
-                        style={{
-                          backgroundColor: 'var(--pill)',
-                          color: 'var(--text)',
-                          border: '1px solid var(--border)',
-                        }}
+                        className="surface-subcard flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold"
+                        style={{ color: 'var(--text)' }}
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                         <span>Edit</span>
@@ -183,7 +186,7 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
                                 border: '1px solid var(--coral-border)',
                               }
                             : {
-                                backgroundColor: 'var(--pill)',
+                                backgroundColor: 'var(--card-inner)',
                                 color: 'var(--coral)',
                                 border: '1px solid var(--border)',
                               }
@@ -198,22 +201,22 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
                   {/* Telemetry Pills */}
                   <div className="tabular-nums flex flex-wrap gap-2 text-xs">
                     {entry.morningWeight !== null && (
-                      <span className="surface-inset rounded-lg px-2.5 py-1">
+                      <span className="surface-subcard rounded-xl px-3 py-1.5">
                         ⚖️ <strong>{entry.morningWeight.toFixed(1)} kg</strong>
                       </span>
                     )}
                     {entry.calories !== null && (
-                      <span className="surface-inset rounded-lg px-2.5 py-1">
+                      <span className="surface-subcard rounded-xl px-3 py-1.5">
                         🍽️ <strong>{entry.calories.toLocaleString()}</strong> /{' '}
                         {(entry.targetKcal || dtInfo.kcal).toLocaleString()} kcal
                       </span>
                     )}
                     {(entry.protein !== null || entry.carbs !== null || entry.fat !== null) && (
-                      <span className="surface-inset rounded-lg px-2.5 py-1">
+                      <span className="surface-subcard rounded-xl px-3 py-1.5">
                         🥩 <strong>{entry.protein ?? 0}g</strong> P · {entry.carbs ?? 0}g C · {entry.fat ?? 0}g F
                       </span>
                     )}
-                    <span className="surface-inset rounded-lg px-2.5 py-1">
+                    <span className="surface-subcard rounded-xl px-3 py-1.5">
                       {entry.session !== 'Rest Day' ? (
                         <>
                           🏋️ <strong>{entry.session}</strong>
@@ -223,7 +226,7 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
                         '🛋️ Lift: Rest Day'
                       )}
                     </span>
-                    <span className="surface-inset rounded-lg px-2.5 py-1">
+                    <span className="surface-subcard rounded-xl px-3 py-1.5">
                       {entry.cardioMode !== 'Rest' ? (
                         <>
                           🏃 <strong>{entry.cardioMode}</strong>
@@ -237,7 +240,7 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
                       )}
                     </span>
                     {entry.dailySteps !== null && entry.dailySteps > 0 && (
-                      <span className="surface-inset rounded-lg px-2.5 py-1">
+                      <span className="surface-subcard rounded-xl px-3 py-1.5">
                         👣 <strong>{entry.dailySteps.toLocaleString()}</strong> steps
                       </span>
                     )}
