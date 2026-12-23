@@ -38,9 +38,7 @@ export function buildCompanionTips(
   const calTarget = target.kcal || 1600;
   const tips: CompanionTip[] = [];
 
-  // =========================================================================
-  // 1. PROGRESS SCREEN CONTEXT
-  // =========================================================================
+  // Progress screen tips
   if (activeTab === 'progress') {
     const wow = computeWoWTrend(logsAsc, profile);
     const streak = computeStreak(logsMap);
@@ -97,9 +95,7 @@ export function buildCompanionTips(
     return tips;
   }
 
-  // =========================================================================
-  // 2. HISTORY SCREEN CONTEXT
-  // =========================================================================
+  // History screen tips
   if (activeTab === 'history') {
     const recent7 = logsAsc.slice(-7);
     const liftingDays = recent7.filter((l) => l.session !== 'Rest Day').length;
@@ -135,9 +131,7 @@ export function buildCompanionTips(
     return tips;
   }
 
-  // =========================================================================
-  // 3. CAN I EAT THIS? SCREEN CONTEXT
-  // =========================================================================
+  // Food advisor tips
   if (activeTab === 'advisor') {
     const calLogged = activeLog?.calories ?? 0;
     const protLogged = activeLog?.protein ?? 0;
@@ -174,9 +168,7 @@ export function buildCompanionTips(
     return tips;
   }
 
-  // =========================================================================
-  // 4. TODAY SCREEN CONTEXT (Time of Day + Yesterday + Today's Telemetry)
-  // =========================================================================
+  // Today screen tips (time of day + yesterday + 7-day trend)
   const calNow = todayLog?.calories ?? 0;
   const protNow = todayLog?.protein ?? 0;
   const liftedToday = Boolean(todayLog && todayLog.session !== 'Rest Day');
