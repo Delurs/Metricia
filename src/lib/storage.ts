@@ -100,6 +100,18 @@ function normalizeLegacyLog(raw: Record<string, unknown>): DailyLog | null {
       ? 'arnold'
       : 'ant_post';
 
+  const rawSupps =
+    raw.supplements && typeof raw.supplements === 'object'
+      ? (raw.supplements as Record<string, unknown>)
+      : null;
+  const supplements = rawSupps
+    ? {
+        creatineGrams: typeof rawSupps.creatineGrams === 'number' ? Math.max(0, rawSupps.creatineGrams) : 0,
+        fishOilSoftgels:
+          typeof rawSupps.fishOilSoftgels === 'number' ? Math.max(0, Math.round(rawSupps.fishOilSoftgels)) : 0,
+      }
+    : undefined;
+
   return {
     date,
     dayType: raw.dayType === 'tthu' || raw.dayType === 'wknd' ? raw.dayType : 'mwf',
@@ -112,6 +124,7 @@ function normalizeLegacyLog(raw: Record<string, unknown>): DailyLog | null {
     protein: typeof raw.protein === 'number' ? raw.protein : null,
     carbs: typeof raw.carbs === 'number' ? raw.carbs : null,
     fat: typeof raw.fat === 'number' ? raw.fat : null,
+    supplements,
     splitProgram,
     session,
     exercises: Array.isArray(raw.exercises)

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { BarChart3, Check, ChevronDown, Dumbbell, Flame, Moon, Utensils } from 'lucide-react';
-import { computeStreak } from '../lib/analytics';
+import { BarChart3, Check, ChevronDown, Dumbbell, Flame, Moon, Shield, Utensils } from 'lucide-react';
+import { computeStreakInfo } from '../lib/analytics';
 import { parseLocalISO, todayLocalISO } from '../lib/dates';
 import type { DailyLog } from '../types/metricia';
 
@@ -36,7 +36,8 @@ export function FitnessSummaryCard({ logsAsc, logsMap }: FitnessSummaryCardProps
     return () => window.removeEventListener('mousedown', onPointerDown);
   }, [menuOpen]);
 
-  const streak = useMemo(() => computeStreak(logsMap), [logsMap]);
+  const streakInfo = useMemo(() => computeStreakInfo(logsMap), [logsMap]);
+  const streak = streakInfo.count;
 
   const activeWindowOption = WINDOW_OPTIONS.find((w) => w.id === windowId) ?? WINDOW_OPTIONS[0];
 
@@ -252,9 +253,35 @@ export function FitnessSummaryCard({ logsAsc, logsMap }: FitnessSummaryCardProps
               <Flame className="h-4 w-4 shrink-0" style={{ color: '#fb923c' }} />
               <span>Activity Streak</span>
             </span>
-            <strong className="tabular-nums font-extrabold" style={{ color: 'var(--text)' }}>
-              {streak} {streak === 1 ? 'day' : 'days'}
-            </strong>
+            <span className="flex items-center gap-1.5">
+              {(streakInfo.state === 'saver_day1' || streakInfo.state === 'saver_last_day') && (
+                <span
+                  title="3-Day Streak Saver active: up to 2 inactive days preserves your streak; 3 straight inactive days resets it."
+                  className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold"
+                  style={
+                    streakInfo.state === 'saver_last_day'
+                      ? { backgroundColor: 'var(--coral-soft)', color: 'var(--coral)' }
+                      : { backgroundColor: 'var(--amber-soft)', color: 'var(--amber)' }
+                  }
+                >
+                  <Shield className="h-2.5 w-2.5" />
+                  <span>{streakInfo.state === 'saver_last_day' ? 'Last Day' : 'Saver'}</span>
+                </span>
+              )}
+              {streak > 0 && (streakInfo.state === 'logged_today' || streakInfo.state === 'active') && (
+                <span
+                  title="Protected by 3-Day Streak Saver (inactive for 1–2 days continues count; 3 days straight resets)"
+                  className="flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold"
+                  style={{ backgroundColor: 'var(--emerald-soft)', color: 'var(--emerald-text)' }}
+                >
+                  <Shield className="h-2.5 w-2.5" />
+                  <span>3d</span>
+                </span>
+              )}
+              <strong className="tabular-nums font-extrabold" style={{ color: 'var(--text)' }}>
+                {streak} {streak === 1 ? 'day' : 'days'}
+              </strong>
+            </span>
           </div>
 
           <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px]">

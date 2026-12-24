@@ -46,6 +46,19 @@ export interface ExerciseRow extends ExerciseEntry {
   id: string;
 }
 
+export interface SupplementLog {
+  creatineGrams: number; // e.g. 5g Pure Form Creatine Monohydrate (0 kcal)
+  fishOilSoftgels: number; // Kirkland 1000mg softgels (300mg Omega-3, 10 kcal, 1g fat each)
+}
+
+export interface StreakInfo {
+  count: number;
+  inactiveDays: number; // Completed unlogged calendar days since latest log (0 if logged today or yesterday)
+  graceDaysRemaining: number; // 2 -> 1 -> 0 before 3 consecutive inactive days resets streak
+  state: 'empty' | 'logged_today' | 'active' | 'saver_day1' | 'saver_last_day' | 'broken';
+  previousStreakBeforeBreak: number;
+}
+
 export interface DailyLog {
   date: string; // YYYY-MM-DD
   dayType: DayTypeId;
@@ -58,6 +71,7 @@ export interface DailyLog {
   protein: number | null;
   carbs: number | null;
   fat: number | null;
+  supplements?: SupplementLog;
   splitProgram: SplitProgramId;
   session: string;
   exercises: ExerciseEntry[];

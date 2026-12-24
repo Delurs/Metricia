@@ -293,13 +293,21 @@ async function resolveAvailableGeminiModels(cleanKey: string): Promise<string[]>
   }
 }
 
-export async function estimateFoodWithGemini(rawQuery: string, apiKey: string): Promise<FoodItem[]> {
+export async function estimateFoodWithGemini(
+  rawQuery: string,
+  apiKey: string,
+  userContextHint?: string,
+): Promise<FoodItem[]> {
   const cleanKey = apiKey.trim();
   if (!cleanKey) {
     throw new Error('Add your free Gemini API key first to use AI estimation.');
   }
 
-  const prompt = `You are a precision sports nutritionist with deep knowledge of Philippine convenience stores (7-Eleven PH, Uncle John's/Ministop, Lawson, FamilyMart), Philippine street foods (tusok-tusok, siomai, ihaw, merienda), Filipino fast-food chains (Jollibee, McDo PH, Mang Inasal, Chowking, KFC PH), karinderya ulam, and global foods.
+  const contextBlock = userContextHint
+    ? `\nUser's live fat-loss & muscle-retention context today: ${userContextHint}\nFactor this into "note" (e.g. warn strictly if fat/oil is high on a low-activity day, or highlight protein-to-calorie efficiency).`
+    : '';
+
+  const prompt = `You are a precision sports nutritionist & evidence-based fat-loss coach with deep knowledge of Philippine convenience stores (7-Eleven PH, Uncle John's/Ministop, Lawson, FamilyMart), Philippine street foods (tusok-tusok, siomai, ihaw, merienda), Filipino fast-food chains (Jollibee, McDo PH, Mang Inasal, Chowking, KFC PH), karinderya ulam, supplements (Pure Form Creatine, Kirkland Fish Oil), and global foods.${contextBlock}
 
 User query: "${rawQuery.trim()}"
 
@@ -313,7 +321,7 @@ Return realistic, honest calorie and macro estimates in strict JSON with this ex
       "p": 22,
       "c": 28,
       "f": 16,
-      "note": "Brief 1-sentence basis for this estimate (e.g. breading/oil, standard PH store portion, or combo breakdown)."
+      "note": "Brief 1-2 sentence sports-nutrition note covering cooking oil/fat density, protein quality for muscle retention, or fat-loss fit."
     }
   ]
 }
@@ -406,6 +414,7 @@ export interface FoodSearchOptions {
   customFoods?: FoodItem[];
   geminiApiKey?: string;
   forceAi?: boolean;
+  userContextHint?: string;
 }
 
 export interface FoodSearchResponse {
@@ -418,14 +427,14 @@ export async function searchFoodDatabase(
   rawQuery: string,
   options: FoodSearchOptions = {},
 ): Promise<FoodSearchResponse> {
-  const { customFoods = [], geminiApiKey = '', forceAi = false } = options;
+  const { customFoods = [], geminiApiKey = '', forceAi = false, userContextHint } = options;
   const cleaned = cleanNaturalFoodQuery(rawQuery);
   const tokens = extractFoodTokens(rawQuery);
   const isBarcode = /^\d{8,14}$/.test(cleaned);
 
   // Explicit "Ask AI" request
   if (forceAi && geminiApiKey.trim()) {
-    const aiItems = await estimateFoodWithGemini(rawQuery, geminiApiKey);
+    const aiItems = await estimateFoodWithGemini(rawQuery, geminiApiKey, userContextHint);
     const localFallbacks = scoreLocalDatabase(rawQuery, customFoods).map((s) => s.item);
     return {
       items: [...aiItems, ...localFallbacks].slice(0, 8),
@@ -485,7 +494,7 @@ export async function searchFoodDatabase(
   // Automatic Layer 3 Gemini AI Fallback when key is present and query isn't an exact local/barcode hit
   if (geminiApiKey.trim() && !isBarcode && (!hasHighConfidenceLocal || combined.length === 0)) {
     try {
-      const aiItems = await estimateFoodWithGemini(rawQuery, geminiApiKey);
+      const aiItems = await estimateFoodWithGemini(rawQuery, geminiApiKey, userContextHint);
       const merged: FoodItem[] = [...aiItems];
       for (const item of combined) {
         if (!merged.some((m) => m.name.toLowerCase() === item.name.toLowerCase())) {
@@ -511,11 +520,20 @@ export async function searchFoodDatabase(
   };
 }
 
+export interface FoodEvalActivityContext {
+  currentFat?: number;
+  liftedToday?: boolean;
+  cardioActive?: boolean;
+  isStrictHighFatLowActivity?: boolean;
+  estimatedTdeeKcal?: number;
+}
+
 export interface FoodAdviceEvaluation {
   scaledKcal: number;
   scaledP: number;
   scaledC: number;
   scaledF: number;
+  fatAddedGramsEstimate: number;
   tone: 'green' | 'amber' | 'coral';
   verdictLabel: string;
   headline: string;
@@ -529,6 +547,7 @@ export function evaluateFoodFit(
   currentProt: number,
   target: DayTypeTarget,
   weekendKcal: number,
+  activityCtx: FoodEvalActivityContext = {},
 ): FoodAdviceEvaluation {
   const mult = Math.max(0.25, multiplier || 1);
   const scaledKcal = Math.round(item.kcal * mult);
@@ -536,18 +555,27 @@ export function evaluateFoodFit(
   const scaledC = Number((item.c * mult).toFixed(1));
   const scaledF = Number((item.f * mult).toFixed(1));
 
+  const currentFat = activityCtx.currentFat ?? 0;
+  const fatLimit = target.fat || 48;
+  const remFatAfter = Number((fatLimit - (currentFat + scaledF)).toFixed(1));
+
   const remCalAfter = target.kcal - (currentCal + scaledKcal);
   const remProtAfter = Math.max(0, (target.protein || 145) - (currentProt + scaledP));
   const minKcalForRemainingProt = Math.round(remProtAfter * 4.3);
 
+  const tdee = activityCtx.estimatedTdeeKcal ?? target.kcal + 400;
+  const netDeficitAfter = tdee - (currentCal + scaledKcal);
+  const fatBurnedAfterG = Math.round(netDeficitAfter / 7.7);
+
   const hour = new Date().getHours();
   const timeNote =
     hour < 12
-      ? "It's still morning — leave comfortable headroom for lunch and a high-protein dinner."
+      ? "It's still morning — leave headroom for lunch and a high-protein dinner."
       : hour < 18
         ? "It's afternoon — keep enough budget open for dinner protein."
-        : 'Evening check — judged directly against what remains in your daily budget.';
+        : 'Evening check — judged directly against your remaining daily budget.';
 
+  // 1. Calorie budget blown -> Strict "Do Not Eat" deficit guard
   if (remCalAfter < -80) {
     const over = Math.abs(remCalAfter);
     const halfKcal = Math.round(scaledKcal * 0.5);
@@ -556,47 +584,95 @@ export function evaluateFoodFit(
       scaledP,
       scaledC,
       scaledF,
+      fatAddedGramsEstimate: Math.round(over / 7.7),
       tone: 'coral',
-      verdictLabel: 'Skip / Over Budget',
-      headline: `Protect your deficit — this pushes you +${over.toLocaleString()} kcal over your ${target.kcal.toLocaleString()} kcal (${target.shortLabel}) target and slows the fat loss you worked hard for.`,
-      detail: `Best move: skip it for now, trim to a 0.5× portion (~${halfKcal} kcal), or save a full serving for your ${weekendKcal.toLocaleString()} kcal Weekend day.`,
+      verdictLabel: 'Do Not Eat — Over Budget',
+      headline: `Do not eat this right now — it pushes you +${over.toLocaleString()} kcal over your ${target.kcal.toLocaleString()} kcal target and brings back the belly fat you worked hard to burn!`,
+      detail: `Strict fix: skip it today, cut to a 0.5× portion (~${halfKcal} kcal) + 35m Zone 2 Air Walker, or save it for your ${weekendKcal.toLocaleString()} kcal Weekend day.`,
     };
   }
 
+  // 2. Strict High-Fat + Low Lifting/Cardio violation!
+  if (
+    scaledF >= 12 &&
+    remFatAfter < -6 &&
+    (activityCtx.isStrictHighFatLowActivity || (!activityCtx.liftedToday && !activityCtx.cardioActive))
+  ) {
+    const fatOver = Math.abs(Math.round(remFatAfter));
+    return {
+      scaledKcal,
+      scaledP,
+      scaledC,
+      scaledF,
+      fatAddedGramsEstimate: fatOver,
+      tone: 'coral',
+      verdictLabel: 'Strict Skip — High Fat',
+      headline: `Strict Coach: Skip this — it packs ${scaledF}g fat (pushing you +${fatOver}g past your ${fatLimit}g fat limit) on a low-activity window with no lift or cardio logged.`,
+      detail: `Dietary fat carries 9 kcal/g with near-zero thermic burn (0–3% TEF). Swap for grilled/steamed lean protein (chicken breast, inasal pecho, tuna in water, egg whites) or complete 35–45m Zone 2 cardio first.`,
+    };
+  }
+
+  // 3. Moderate fat ceiling overshoot even when active
+  if (scaledF >= 14 && remFatAfter < -8) {
+    const fatOver = Math.abs(Math.round(remFatAfter));
+    return {
+      scaledKcal,
+      scaledP,
+      scaledC,
+      scaledF,
+      fatAddedGramsEstimate: fatOver,
+      tone: 'amber',
+      verdictLabel: 'High Fat — Trim Portion',
+      headline: `Calories fit (${remCalAfter} kcal left), but ${scaledF}g fat pushes daily fat +${fatOver}g over your ${fatLimit}g target.`,
+      detail: `Keep the rest of today's meals nearly fat-free (lean protein + rice/veggies) or use a 0.5× portion so high lipid density doesn't crowd out recovery carbs & protein.`,
+    };
+  }
+
+  // 4. Crowds out remaining protein requirement
   if (remCalAfter < minKcalForRemainingProt && remProtAfter >= 20) {
     return {
       scaledKcal,
       scaledP,
       scaledC,
       scaledF,
+      fatAddedGramsEstimate: 0,
       tone: 'amber',
-      verdictLabel: 'Tight on Protein Room',
-      headline: `Calories fit (${remCalAfter >= 0 ? `${remCalAfter} kcal left` : `+${Math.abs(remCalAfter)} kcal`}), but you still need ${Math.round(remProtAfter)}g protein today (~${minKcalForRemainingProt} kcal even from lean sources).`,
-      detail: `Have a 0.5× portion and pair or follow with chicken breast, tuna in water, egg whites, or whey. ${timeNote}`,
+      verdictLabel: 'Risks Muscle Protein Goal',
+      headline: `Leaves ${remCalAfter >= 0 ? `${remCalAfter} kcal` : `0 kcal`} for ${Math.round(remProtAfter)}g remaining protein (~${minKcalForRemainingProt} kcal needed even from pure lean protein).`,
+      detail: `In a deficit, falling short of ${target.protein}g protein risks burning lean muscle instead of fat. Take 0.5× and pair with whey, chicken breast, or tuna in water.`,
     };
   }
 
+  // 5. Right at calorie ceiling
   if (remCalAfter < 80) {
     return {
       scaledKcal,
       scaledP,
       scaledC,
       scaledF,
+      fatAddedGramsEstimate: 0,
       tone: 'amber',
       verdictLabel: 'Fits (At Ceiling)',
-      headline: `Lands right at your calorie ceiling (${remCalAfter >= 0 ? `${remCalAfter} kcal remaining` : `+${Math.abs(remCalAfter)} kcal`}) with ${Math.round(remProtAfter)}g protein left.`,
-      detail: 'Good to eat as long as the rest of your meals for today are already logged.',
+      headline: `Lands at your daily ceiling (${remCalAfter >= 0 ? `${remCalAfter} kcal` : `+${Math.abs(remCalAfter)} kcal`}, ${Math.max(0, remFatAfter)}g fat left) — est. net burn ~${Math.max(0, fatBurnedAfterG)}g body fat today.`,
+      detail: 'Good to eat only if all other meals and oils (including fish oil softgels) are already logged.',
     };
   }
+
+  // 6. Clean fit!
+  const protDensityNote =
+    scaledKcal > 0 && (scaledP * 4) / scaledKcal >= 0.35
+      ? ` High-protein pick (${Math.round(((scaledP * 4) / scaledKcal) * 100)}% kcal from protein) — great for muscle retention!`
+      : '';
 
   return {
     scaledKcal,
     scaledP,
     scaledC,
     scaledF,
+    fatAddedGramsEstimate: 0,
     tone: 'green',
-    verdictLabel: 'Yes — Fits Budget',
-    headline: `Fits cleanly with ${remCalAfter.toLocaleString()} kcal remaining and ${Math.round(remProtAfter)}g protein left to reach ${target.protein}g.`,
+    verdictLabel: 'Yes — Supports Fat Loss',
+    headline: `Fits cleanly: ${remCalAfter.toLocaleString()} kcal, ${Math.round(remProtAfter)}g P, and ${Math.max(0, remFatAfter)}g F left (est. ~${Math.max(0, fatBurnedAfterG)}g fat burned today).${protDensityNote}`,
     detail: timeNote,
   };
 }

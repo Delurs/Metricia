@@ -231,7 +231,14 @@ export function App() {
 
   function handleAddFoodMacros(
     dateISO: string,
-    added: { kcal: number; p: number; c: number; f: number },
+    added: {
+      kcal: number;
+      p: number;
+      c: number;
+      f: number;
+      creatineGrams?: number;
+      fishOilSoftgels?: number;
+    },
     foodName: string,
   ) {
     const existing = data.logs[dateISO];
@@ -239,13 +246,32 @@ export function App() {
     const dtTarget = profile.dayTypes[existing?.dayType ?? inferredDt] ?? profile.dayTypes.mwf;
     const defaultSess = inferredDt === 'mwf' ? 'Rest Day' : SPLIT_PROGRAMS[profile.splitProgram].sessions[1];
 
+    const prevSupps = existing?.supplements ?? { creatineGrams: 0, fishOilSoftgels: 0 };
+    const nextSupps = {
+      creatineGrams: added.creatineGrams
+        ? Math.max(prevSupps.creatineGrams, added.creatineGrams)
+        : prevSupps.creatineGrams,
+      fishOilSoftgels: added.fishOilSoftgels
+        ? prevSupps.fishOilSoftgels + added.fishOilSoftgels
+        : prevSupps.fishOilSoftgels,
+    };
+
+    const nextCalories =
+      existing?.calories !== null && existing?.calories !== undefined
+        ? existing.calories + added.kcal
+        : added.kcal > 0
+          ? added.kcal
+          : null;
+
     const updatedLog: DailyLog = existing
       ? {
           ...existing,
-          calories: (existing.calories ?? 0) + added.kcal,
-          protein: (existing.protein ?? 0) + added.p,
-          carbs: (existing.carbs ?? 0) + added.c,
-          fat: (existing.fat ?? 0) + added.f,
+          calories: nextCalories,
+          protein:
+            existing.protein !== null || added.p > 0 ? (existing.protein ?? 0) + added.p : null,
+          carbs: existing.carbs !== null || added.c > 0 ? (existing.carbs ?? 0) + added.c : null,
+          fat: existing.fat !== null || added.f > 0 ? (existing.fat ?? 0) + added.f : null,
+          supplements: nextSupps,
           updatedAt: new Date().toISOString(),
         }
       : {
@@ -256,10 +282,11 @@ export function App() {
           morningWeight: null,
           sleepHours: 7.5,
           energyLevel: 7,
-          calories: added.kcal,
-          protein: added.p,
-          carbs: added.c,
-          fat: added.f,
+          calories: added.kcal > 0 ? added.kcal : null,
+          protein: added.p > 0 ? added.p : null,
+          carbs: added.c > 0 ? added.c : null,
+          fat: added.f > 0 ? added.f : null,
+          supplements: nextSupps,
           splitProgram: profile.splitProgram,
           session: defaultSess,
           exercises: [],
@@ -285,7 +312,13 @@ export function App() {
     setData(nextData);
     savePersistedData(nextData);
     if (cloudUserId) void pushCloudDailyLog(cloudUserId, updatedLog);
-    notify(`Added ${foodName} (+${added.kcal} kcal, +${added.p}g P) ✓`);
+    const macroSummary =
+      added.creatineGrams
+        ? `(${added.creatineGrams}g Pure Form Creatine logged)`
+        : added.fishOilSoftgels
+          ? `(+${added.fishOilSoftgels * 300}mg Omega-3, +${added.kcal} kcal, +${added.f}g F)`
+          : `(+${added.kcal} kcal, +${added.p}g P)`;
+    notify(`Added ${foodName} ${macroSummary} ✓`);
   }
 
   function handleChangeSplitPreference(prog: SplitProgramId) {
@@ -572,6 +605,8 @@ export function App() {
                     selectedDate={selectedDate}
                     onChangeDate={setSelectedDate}
                     existingLog={data.logs[selectedDate]}
+                    logsAsc={logsAsc}
+                    effectiveCurrentWeight={effectiveCurrentWeight}
                     profile={profile}
                     geminiApiKey={geminiApiKey}
                     customFoods={customFoods}

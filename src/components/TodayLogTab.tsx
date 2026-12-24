@@ -96,6 +96,8 @@ export function TodayLogTab({
   const [protein, setProtein] = useState('');
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
+  const [creatineGrams, setCreatineGrams] = useState(0);
+  const [fishOilSoftgels, setFishOilSoftgels] = useState(0);
 
   const [splitProgram, setSplitProgram] = useState<SplitProgramId>(profile.splitProgram);
   const [session, setSession] = useState('Rest Day');
@@ -136,6 +138,8 @@ export function TodayLogTab({
       setProtein(existingLog.protein !== null ? String(existingLog.protein) : '');
       setCarbs(existingLog.carbs !== null ? String(existingLog.carbs) : '');
       setFat(existingLog.fat !== null ? String(existingLog.fat) : '');
+      setCreatineGrams(existingLog.supplements?.creatineGrams ?? 0);
+      setFishOilSoftgels(existingLog.supplements?.fishOilSoftgels ?? 0);
 
       const prog = SPLIT_PROGRAMS[existingLog.splitProgram] ? existingLog.splitProgram : profile.splitProgram;
       const sess = existingLog.session || 'Rest Day';
@@ -178,6 +182,8 @@ export function TodayLogTab({
       setProtein('');
       setCarbs('');
       setFat('');
+      setCreatineGrams(0);
+      setFishOilSoftgels(0);
       setSplitProgram(prog);
       setSession(defaultSess);
       setExercises(defaultSess === 'Rest Day' ? [] : [emptyRow()]);
@@ -262,6 +268,24 @@ export function TodayLogTab({
     onNotify('Loaded your 8 Anterior exercises ✓');
   }
 
+  function handleChangeFishOilSoftgels(nextCount: number) {
+    const clamped = Math.max(0, Math.min(6, nextCount));
+    const delta = clamped - fishOilSoftgels;
+    setFishOilSoftgels(clamped);
+
+    // When daily meal calories/fat are already entered, sync Kirkland Fish Oil lipid footprint (10 kcal, 1g fat / softgel)
+    const curCal = Number(calories);
+    const curFat = Number(fat);
+    if (delta !== 0 && calories.trim() !== '' && Number.isFinite(curCal) && curCal >= 50) {
+      setCalories(String(Math.max(0, Math.round(curCal + delta * 10))));
+      if (fat.trim() !== '' && Number.isFinite(curFat)) {
+        setFat(String(Math.max(0, Number((curFat + delta * 1).toFixed(1)))));
+      } else if (delta > 0) {
+        setFat(String(clamped));
+      }
+    }
+  }
+
   function saveCurrentLog(closeAfter = false) {
     const cleanExercises =
       session === 'Rest Day'
@@ -287,6 +311,10 @@ export function TodayLogTab({
       protein: numOrNull(protein),
       carbs: numOrNull(carbs),
       fat: numOrNull(fat),
+      supplements: {
+        creatineGrams,
+        fishOilSoftgels,
+      },
       splitProgram,
       session,
       exercises: cleanExercises,
@@ -328,9 +356,14 @@ export function TodayLogTab({
     {
       id: 'nutrition',
       title: 'Nutrition',
-      desc: 'Nutrition tracking and Cronometer import.',
+      desc: 'Macros, supplement stack & Cronometer import.',
       icon: Utensils,
-      badge: calNum > 0 || protNum > 0 ? `${calNum.toLocaleString()} kcal · ${protNum}g P` : null,
+      badge:
+        calNum > 0 || protNum > 0
+          ? `${calNum.toLocaleString()} kcal · ${protNum}g P${creatineGrams > 0 || fishOilSoftgels > 0 ? ' · Stack✓' : ''}`
+          : creatineGrams > 0 || fishOilSoftgels > 0
+            ? `Stack (${creatineGrams > 0 ? '5g Cr' : ''}${creatineGrams > 0 && fishOilSoftgels > 0 ? '+' : ''}${fishOilSoftgels > 0 ? `${fishOilSoftgels}×Ω3` : ''})`
+            : null,
     },
     {
       id: 'lifting',
@@ -655,10 +688,14 @@ export function TodayLogTab({
                         protein={protein}
                         carbs={carbs}
                         fat={fat}
+                        creatineGrams={creatineGrams}
+                        fishOilSoftgels={fishOilSoftgels}
                         onChangeCalories={setCalories}
                         onChangeProtein={setProtein}
                         onChangeCarbs={setCarbs}
                         onChangeFat={setFat}
+                        onChangeCreatineGrams={setCreatineGrams}
+                        onChangeFishOilSoftgels={handleChangeFishOilSoftgels}
                         onImportCronometerFile={onImportCronometerFile}
                       />
                     )}

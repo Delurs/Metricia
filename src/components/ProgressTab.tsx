@@ -7,12 +7,13 @@ import {
   Plus,
   Ruler,
   Scale,
+  Shield,
   Trash2,
   TrendingDown,
   Upload,
 } from 'lucide-react';
 import { WeightTrendChart, filterSeriesByRange, type ChartRangeId } from './WeightTrendChart';
-import { computeStreak, computeWeightSeries, computeWoWTrend } from '../lib/analytics';
+import { computeStreakInfo, computeWeightSeries, computeWoWTrend } from '../lib/analytics';
 import { formatFriendlyDate, formatShortDate, todayLocalISO } from '../lib/dates';
 import type { DailyLog, UserProfile, WaistCheckIn } from '../types/metricia';
 
@@ -51,7 +52,8 @@ export function ProgressTab({
 
   const fullSeries = useMemo(() => computeWeightSeries(logsAsc), [logsAsc]);
   const visibleSeries = useMemo(() => filterSeriesByRange(fullSeries, chartRange), [fullSeries, chartRange]);
-  const streak = useMemo(() => computeStreak(logsMap), [logsMap]);
+  const streakInfo = useMemo(() => computeStreakInfo(logsMap), [logsMap]);
+  const streak = streakInfo.count;
   const wow = useMemo(() => computeWoWTrend(logsAsc, profile), [logsAsc, profile]);
 
   const latestPoint = fullSeries.length > 0 ? fullSeries[fullSeries.length - 1] : null;
@@ -162,17 +164,61 @@ export function ProgressTab({
               Logging Streak
             </span>
             <span
+              title="3-Day Streak Saver: 1–2 inactive days preserves your streak; 3 straight inactive days resets to 0"
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl"
-              style={{ backgroundColor: 'var(--amber-soft)' }}
+              style={{
+                backgroundColor:
+                  streakInfo.state === 'saver_last_day'
+                    ? 'var(--coral-soft)'
+                    : streakInfo.state === 'saver_day1'
+                      ? 'var(--amber-soft)'
+                      : 'var(--emerald-soft)',
+                color:
+                  streakInfo.state === 'saver_last_day'
+                    ? 'var(--coral)'
+                    : streakInfo.state === 'saver_day1'
+                      ? 'var(--amber)'
+                      : 'var(--emerald)',
+              }}
             >
-              <span className="text-xs">🔥</span>
+              <Shield className="h-3.5 w-3.5" />
             </span>
           </div>
-          <div className="font-mono-num mt-1.5 text-lg font-extrabold tracking-tight sm:text-xl">
-            {streak} {streak === 1 ? 'day' : 'days'}
+          <div className="font-mono-num mt-1.5 flex items-baseline gap-1.5 text-lg font-extrabold tracking-tight sm:text-xl">
+            <span>
+              {streak} {streak === 1 ? 'day' : 'days'}
+            </span>
+            {(streakInfo.state === 'saver_day1' || streakInfo.state === 'saver_last_day') && (
+              <span
+                className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold"
+                style={
+                  streakInfo.state === 'saver_last_day'
+                    ? { backgroundColor: 'var(--coral-soft)', color: 'var(--coral)' }
+                    : { backgroundColor: 'var(--amber-soft)', color: 'var(--amber)' }
+                }
+              >
+                {streakInfo.state === 'saver_last_day' ? 'Last Day!' : 'Paused'}
+              </span>
+            )}
           </div>
-          <span className="tabular-nums truncate text-[10.5px] sm:text-[11px]" style={{ color: 'var(--muted)' }}>
-            {logsAsc.length} total {logsAsc.length === 1 ? 'entry' : 'entries'} saved
+          <span
+            className="tabular-nums truncate text-[10.5px] sm:text-[11px]"
+            style={{
+              color:
+                streakInfo.state === 'saver_last_day'
+                  ? 'var(--coral)'
+                  : streakInfo.state === 'saver_day1'
+                    ? 'var(--amber)'
+                    : 'var(--muted)',
+            }}
+          >
+            {streakInfo.state === 'saver_last_day'
+              ? 'Log today (2/2 saver days used)'
+              : streakInfo.state === 'saver_day1'
+                ? '3-day saver active (1d missed)'
+                : streakInfo.state === 'broken' && streakInfo.previousStreakBeforeBreak > 0
+                  ? `Reset after 3d off (was ${streakInfo.previousStreakBeforeBreak}d)`
+                  : `3-day saver armed · ${logsAsc.length} logs`}
           </span>
         </div>
       </div>

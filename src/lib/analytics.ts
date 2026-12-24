@@ -1,5 +1,14 @@
 import { parseLocalISO, todayLocalISO } from './dates';
-import type { DailyLog, UserProfile, WeightSeriesPoint, WoWTrendSummary } from '../types/metricia';
+import type {
+  DailyLog,
+  StreakInfo,
+  UserProfile,
+  WeightSeriesPoint,
+  WoWTrendSummary,
+} from '../types/metricia';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_SAVER_INACTIVE_DAYS = 2; // 1–2 missed days protected; 3 straight inactive days resets streak
 
 export function getSortedLogsAsc(logsMap: Record<string, DailyLog>): DailyLog[] {
   return Object.values(logsMap).sort((a, b) => a.date.localeCompare(b.date));
@@ -14,25 +23,105 @@ export function getLatestLoggedWeight(logsMap: Record<string, DailyLog>): number
   return null;
 }
 
+function diffCalendarDays(earlierISO: string, laterISO: string): number {
+  const t1 = parseLocalISO(earlierISO).getTime();
+  const t2 = parseLocalISO(laterISO).getTime();
+  return Math.round((t2 - t1) / DAY_MS);
+}
+
+/**
+ * Computes logging streak with a 3-Day Streak Saver:
+ * - Missing 1 or 2 consecutive days freezes the streak count and continues adding +1 when the user logs again.
+ * - Being inactive for 3 consecutive calendar days straight resets the streak to 0.
+ */
+export function computeStreakInfo(logsMap: Record<string, DailyLog>, anchorTodayISO?: string): StreakInfo {
+  const todayISO = anchorTodayISO ?? todayLocalISO();
+  const validDates = Object.keys(logsMap)
+    .filter((d) => d <= todayISO)
+    .sort((a, b) => a.localeCompare(b));
+
+  if (validDates.length === 0) {
+    return {
+      count: 0,
+      inactiveDays: 0,
+      graceDaysRemaining: MAX_SAVER_INACTIVE_DAYS,
+      state: 'empty',
+      previousStreakBeforeBreak: 0,
+    };
+  }
+
+  // Walk forward through logged dates; reset chain whenever 3+ consecutive days were missed between logs
+  let chainCount = 1;
+  for (let i = 1; i < validDates.length; i++) {
+    const gapDays = diffCalendarDays(validDates[i - 1], validDates[i]) - 1;
+    if (gapDays >= 3) {
+      chainCount = 1;
+    } else {
+      chainCount += 1;
+    }
+  }
+
+  const latestDate = validDates[validDates.length - 1];
+  const daysSinceLatest = diffCalendarDays(latestDate, todayISO);
+
+  if (daysSinceLatest <= 0) {
+    return {
+      count: chainCount,
+      inactiveDays: 0,
+      graceDaysRemaining: MAX_SAVER_INACTIVE_DAYS,
+      state: 'logged_today',
+      previousStreakBeforeBreak: 0,
+    };
+  }
+
+  // Completed unlogged calendar days strictly between latestDate and todayISO
+  const missedFullDays = daysSinceLatest - 1;
+
+  if (missedFullDays === 0) {
+    // Logged yesterday, today still open
+    return {
+      count: chainCount,
+      inactiveDays: 0,
+      graceDaysRemaining: MAX_SAVER_INACTIVE_DAYS,
+      state: 'active',
+      previousStreakBeforeBreak: 0,
+    };
+  }
+
+  if (missedFullDays === 1) {
+    // Inactive 1 full day so far — Streak Saver active (1 grace day left after today)
+    return {
+      count: chainCount,
+      inactiveDays: 1,
+      graceDaysRemaining: 1,
+      state: 'saver_day1',
+      previousStreakBeforeBreak: 0,
+    };
+  }
+
+  if (missedFullDays === 2) {
+    // Inactive 2 full days so far — today is the final day before 3 straight inactive days resets streak
+    return {
+      count: chainCount,
+      inactiveDays: 2,
+      graceDaysRemaining: 0,
+      state: 'saver_last_day',
+      previousStreakBeforeBreak: 0,
+    };
+  }
+
+  // 3+ consecutive full days inactive — streak removed
+  return {
+    count: 0,
+    inactiveDays: missedFullDays,
+    graceDaysRemaining: 0,
+    state: 'broken',
+    previousStreakBeforeBreak: chainCount,
+  };
+}
+
 export function computeStreak(logsMap: Record<string, DailyLog>): number {
-  const datesSet = new Set(Object.keys(logsMap));
-  if (datesSet.size === 0) return 0;
-
-  const cursor = parseLocalISO(todayLocalISO());
-  const toISO = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-  if (!datesSet.has(toISO(cursor))) {
-    cursor.setDate(cursor.getDate() - 1);
-    if (!datesSet.has(toISO(cursor))) return 0;
-  }
-
-  let streak = 0;
-  while (datesSet.has(toISO(cursor))) {
-    streak++;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return streak;
+  return computeStreakInfo(logsMap).count;
 }
 
 export function computeWeightSeries(logsAsc: DailyLog[]): WeightSeriesPoint[] {

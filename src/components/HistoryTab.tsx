@@ -214,8 +214,35 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
                       </span>
                     )}
                     {(entry.protein !== null || entry.carbs !== null || entry.fat !== null) && (
-                      <span className="surface-subcard rounded-xl px-3 py-1.5">
-                        🥩 <strong>{entry.protein ?? 0}g</strong> P · {entry.carbs ?? 0}g C · {entry.fat ?? 0}g F
+                      <span
+                        className="surface-subcard rounded-xl px-3 py-1.5"
+                        style={
+                          (entry.fat ?? 0) > (dtInfo.fat || 48) + 8
+                            ? { borderColor: 'var(--coral-border)', color: 'var(--coral)' }
+                            : undefined
+                        }
+                      >
+                        🥩 <strong>{entry.protein ?? 0}g</strong> P · {entry.carbs ?? 0}g C ·{' '}
+                        <strong>{entry.fat ?? 0}g</strong> F
+                      </span>
+                    )}
+                    {((entry.supplements?.creatineGrams ?? 0) > 0 ||
+                      (entry.supplements?.fishOilSoftgels ?? 0) > 0) && (
+                      <span
+                        className="surface-subcard rounded-xl px-3 py-1.5"
+                        style={{ borderColor: 'var(--emerald-border)', color: 'var(--emerald-text)' }}
+                      >
+                        💊{' '}
+                        {[
+                          (entry.supplements?.creatineGrams ?? 0) > 0
+                            ? `Creatine ${entry.supplements?.creatineGrams}g`
+                            : '',
+                          (entry.supplements?.fishOilSoftgels ?? 0) > 0
+                            ? `Fish Oil ${(entry.supplements?.fishOilSoftgels ?? 0) * 300}mg Ω-3`
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </span>
                     )}
                     <span className="surface-subcard rounded-xl px-3 py-1.5">

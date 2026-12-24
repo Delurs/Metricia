@@ -20,13 +20,17 @@ import {
   shiftDateISO,
   todayLocalISO,
 } from '../lib/dates';
+import { computeFatBurnSnapshot } from '../lib/fatBurnEngine';
 import { evaluateFoodFit, searchFoodDatabase } from '../lib/foodAdvisor';
+import { FatBurnInsightPanel } from './FatBurnInsightPanel';
 import type { DailyLog, FoodItem, UserProfile } from '../types/metricia';
 
 interface FoodAdvisorTabProps {
   selectedDate: string;
   onChangeDate: (iso: string) => void;
   existingLog: DailyLog | undefined;
+  logsAsc: DailyLog[];
+  effectiveCurrentWeight: number;
   profile: UserProfile;
   geminiApiKey: string;
   customFoods: FoodItem[];
@@ -35,7 +39,7 @@ interface FoodAdvisorTabProps {
   onDeleteCustomFood: (foodName: string) => void;
   onAddFoodMacros: (
     dateISO: string,
-    added: { kcal: number; p: number; c: number; f: number },
+    added: { kcal: number; p: number; c: number; f: number; creatineGrams?: number; fishOilSoftgels?: number },
     foodName: string,
   ) => void;
   onNotify: (msg: string) => void;
@@ -54,6 +58,8 @@ export function FoodAdvisorTab({
   selectedDate,
   onChangeDate,
   existingLog,
+  logsAsc,
+  effectiveCurrentWeight,
   profile,
   geminiApiKey,
   customFoods,
@@ -64,7 +70,7 @@ export function FoodAdvisorTab({
   onNotify,
 }: FoodAdvisorTabProps) {
   const defaultList = useMemo(
-    () => [...customFoods, ...LOCAL_FOOD_DATABASE.slice(0, 14)],
+    () => [...customFoods, ...LOCAL_FOOD_DATABASE.slice(0, 16)],
     [customFoods],
   );
 
@@ -82,9 +88,11 @@ export function FoodAdvisorTab({
   const dayType = existingLog?.dayType ?? inferDayTypeFromDate(selectedDate);
   const activeTarget = profile.dayTypes[dayType] ?? profile.dayTypes.mwf;
   const protTarget = activeTarget.protein || 145;
+  const fatTarget = activeTarget.fat || 48;
 
   const calNum = existingLog?.calories ?? 0;
   const protNum = existingLog?.protein ?? 0;
+  const fatNum = existingLog?.fat ?? 0;
 
   const calDiff = activeTarget.kcal - calNum;
   const calFillPct = Math.min(100, Math.max(0, (calNum / activeTarget.kcal) * 100));
@@ -93,6 +101,21 @@ export function FoodAdvisorTab({
 
   const protFillPct = Math.min(100, Math.max(0, (protNum / protTarget) * 100));
   const protHit = protNum >= protTarget;
+
+  const fatDiff = fatTarget - fatNum;
+  const fatFillPct = Math.min(100, Math.max(0, (fatNum / fatTarget) * 100));
+  const fatBarColor =
+    fatDiff < -7 ? 'var(--coral)' : fatDiff < 6 && fatNum > 0 ? 'var(--amber)' : 'var(--emerald)';
+
+  const fatSnap = useMemo(
+    () => computeFatBurnSnapshot(selectedDate, existingLog, logsAsc, profile, effectiveCurrentWeight),
+    [selectedDate, existingLog, logsAsc, profile, effectiveCurrentWeight],
+  );
+
+  const liftedToday = Boolean(existingLog && existingLog.session !== 'Rest Day');
+  const cardioActive = Boolean(
+    existingLog && existingLog.cardioMode !== 'Rest' && ((existingLog.cardioDuration ?? 0) > 0 || (existingLog.watchKcal ?? 0) > 0),
+  );
 
   const selectedFood = activeList[selectedFoodIdx] ?? activeList[0] ?? LOCAL_FOOD_DATABASE[0];
   const multNum = parseFloat(foodPortionMult) || 1;
@@ -104,6 +127,13 @@ export function FoodAdvisorTab({
         protNum,
         activeTarget,
         profile.dayTypes.wknd.kcal,
+        {
+          currentFat: fatNum,
+          liftedToday,
+          cardioActive,
+          isStrictHighFatLowActivity: fatSnap.isStrictHighFatLowActivity,
+          estimatedTdeeKcal: fatSnap.estimatedTdeeKcal,
+        },
       )
     : null;
 
@@ -138,10 +168,12 @@ export function FoodAdvisorTab({
 
     setFoodSearching(true);
     try {
+      const userContextHint = `Target ${activeTarget.kcal} kcal (${calDiff} kcal left), Protein ${protNum}/${protTarget}g (${fatSnap.proteinPerKg}g/kg), Fat ${fatNum}/${fatTarget}g (${fatDiff}g fat left), Lifted today: ${liftedToday ? 'Yes' : 'No'}, Cardio today: ${cardioActive ? 'Yes' : 'No'}, Est TDEE: ${fatSnap.estimatedTdeeKcal} kcal, Strict high-fat/low-activity warning: ${fatSnap.isStrictHighFatLowActivity ? 'ACTIVE' : 'No'}.`;
       const res = await searchFoodDatabase(foodQuery, {
         customFoods,
         geminiApiKey,
         forceAi,
+        userContextHint,
       });
       setFoodSearching(false);
 
@@ -191,6 +223,10 @@ export function FoodAdvisorTab({
   function handleAddToNutrition() {
     if (!selectedFood || !foodEval) return;
     const shortName = selectedFood.name.split('(')[0].trim();
+    const lower = selectedFood.name.toLowerCase();
+    const isCreatineItem = lower.includes('creatine');
+    const isFishOilItem = lower.includes('fish oil') || lower.includes('omega-3') || lower.includes('omega 3');
+
     onAddFoodMacros(
       selectedDate,
       {
@@ -198,6 +234,8 @@ export function FoodAdvisorTab({
         p: Math.round(foodEval.scaledP),
         c: Math.round(foodEval.scaledC),
         f: Math.round(foodEval.scaledF),
+        creatineGrams: isCreatineItem ? Math.max(1, Math.round(5 * multNum)) : undefined,
+        fishOilSoftgels: isFishOilItem ? Math.max(1, Math.round(1 * multNum)) : undefined,
       },
       shortName,
     );
@@ -492,19 +530,19 @@ export function FoodAdvisorTab({
             </div>
           </div>
 
-          {/* Calorie & Protein Progress Strips */}
-          <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <div className="surface-subcard rounded-2xl p-2.5 xl:p-3">
-              <div className="flex items-center justify-between text-xs font-semibold">
-                <span className="flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
-                  <Flame className="h-3.5 w-3.5" style={{ color: calBarColor }} />
+          {/* Calorie, Protein & Fat Ceiling Progress Strips */}
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="surface-subcard rounded-2xl p-2.5">
+              <div className="flex items-center justify-between text-[11.5px] font-semibold">
+                <span className="flex items-center gap-1" style={{ color: 'var(--text-secondary)' }}>
+                  <Flame className="h-3.5 w-3.5 shrink-0" style={{ color: calBarColor }} />
                   <span>Calories</span>
                 </span>
                 <span className="tabular-nums font-bold" style={{ color: 'var(--text)' }}>
-                  {calNum.toLocaleString()} / {activeTarget.kcal.toLocaleString()} kcal
+                  {calNum.toLocaleString()} / {activeTarget.kcal.toLocaleString()}
                 </span>
               </div>
-              <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--track)' }}>
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--track)' }}>
                 <motion.div
                   initial={false}
                   animate={{ width: `${calFillPct}%` }}
@@ -512,21 +550,21 @@ export function FoodAdvisorTab({
                   style={{ backgroundColor: calBarColor }}
                 />
               </div>
-              <div className="tabular-nums mt-1 text-[11px]" style={{ color: 'var(--muted)' }}>
+              <div className="tabular-nums mt-1 text-[10.5px]" style={{ color: 'var(--muted)' }}>
                 {calDiff >= 0
-                  ? `${calDiff.toLocaleString()} kcal remaining today`
-                  : `+${Math.abs(calDiff).toLocaleString()} kcal over target`}
+                  ? `${calDiff.toLocaleString()} kcal left`
+                  : `+${Math.abs(calDiff).toLocaleString()} kcal over`}
               </div>
             </div>
 
-            <div className="surface-subcard rounded-2xl p-2.5 xl:p-3">
-              <div className="flex items-center justify-between text-xs font-semibold">
+            <div className="surface-subcard rounded-2xl p-2.5">
+              <div className="flex items-center justify-between text-[11.5px] font-semibold">
                 <span style={{ color: 'var(--text-secondary)' }}>Protein</span>
                 <span className="tabular-nums font-bold" style={{ color: 'var(--text)' }}>
-                  {protNum} / {protTarget} g
+                  {protNum} / {protTarget}g
                 </span>
               </div>
-              <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--track)' }}>
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--track)' }}>
                 <motion.div
                   initial={false}
                   animate={{ width: `${protFillPct}%` }}
@@ -534,16 +572,43 @@ export function FoodAdvisorTab({
                   style={{ backgroundColor: protHit ? 'var(--emerald)' : 'var(--sky)' }}
                 />
               </div>
-              <div className="tabular-nums mt-1 text-[11px]" style={{ color: protHit ? 'var(--emerald-text)' : 'var(--muted)' }}>
-                {protHit ? `Target hit (+${protNum - protTarget}g)` : `${protTarget - protNum}g left to hit ${protTarget}g`}
+              <div className="tabular-nums mt-1 text-[10.5px]" style={{ color: protHit ? 'var(--emerald-text)' : 'var(--muted)' }}>
+                {protHit ? `Hit (${fatSnap.proteinPerKg}g/kg)` : `${protTarget - protNum}g left (${fatSnap.proteinPerKg}g/kg)`}
+              </div>
+            </div>
+
+            <div className="surface-subcard rounded-2xl p-2.5">
+              <div className="flex items-center justify-between text-[11.5px] font-semibold">
+                <span style={{ color: 'var(--text-secondary)' }}>Fat Ceiling</span>
+                <span className="tabular-nums font-bold" style={{ color: 'var(--text)' }}>
+                  {fatNum} / {fatTarget}g
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--track)' }}>
+                <motion.div
+                  initial={false}
+                  animate={{ width: `${fatFillPct}%` }}
+                  className="h-full rounded-full"
+                  style={{ backgroundColor: fatBarColor }}
+                />
+              </div>
+              <div
+                className="tabular-nums mt-1 text-[10.5px]"
+                style={{ color: fatDiff < -5 ? 'var(--coral)' : 'var(--muted)' }}
+              >
+                {fatDiff >= 0 ? `${fatDiff}g left (9 kcal/g)` : `+${Math.abs(fatDiff)}g over limit!`}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Selected Food Verdict Card */}
-        {selectedFood && foodEval && (
-          <div className="surface-subcard my-3 flex flex-col justify-between rounded-2xl p-3.5 lg:my-2.5 lg:flex-1 lg:min-h-0 xl:p-4">
+        {/* Scrollable Middle Area on Desktop so Fat-Burn Calc + Verdict both fit cleanly */}
+        <div className="metricia-scroll my-2.5 flex flex-col gap-2.5 lg:my-2 lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-0.5">
+          <FatBurnInsightPanel snapshot={fatSnap} dateKey={selectedDate} />
+
+          {/* Selected Food Verdict Card */}
+          {selectedFood && foodEval && (
+            <div className="surface-subcard flex flex-1 flex-col justify-between rounded-2xl p-3 xl:p-3.5">
             <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-2">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -683,19 +748,20 @@ export function FoodAdvisorTab({
               </div>
             </div>
 
-            {/* Actionable Rule-Based Recommendation + Optional AI Basis Note */}
-            <div className="surface-inset space-y-1 rounded-xl px-3 py-2 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              {selectedFood.note && (
-                <p className="text-[11px]" style={{ color: 'var(--lavender)' }}>
-                  <strong>AI Note:</strong> {selectedFood.note}
+              {/* Actionable Rule-Based Recommendation + Optional AI Basis Note */}
+              <div className="surface-inset space-y-1 rounded-xl px-3 py-2 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                {selectedFood.note && (
+                  <p className="text-[11px]" style={{ color: 'var(--lavender)' }}>
+                    <strong>Note:</strong> {selectedFood.note}
+                  </p>
+                )}
+                <p>
+                  <strong style={{ color: 'var(--text)' }}>{foodEval.headline}</strong> {foodEval.detail}
                 </p>
-              )}
-              <p>
-                <strong style={{ color: 'var(--text)' }}>{foodEval.headline}</strong> {foodEval.detail}
-              </p>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* 1-Click Add CTA */}
         <motion.button
