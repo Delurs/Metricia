@@ -73,6 +73,7 @@ export interface MergedCloudResult {
   customFoods: FoodItem[];
   pushedCount: number;
   pulledCount: number;
+  cloudTotalLogs: number;
 }
 
 export async function syncWithCloud(
@@ -184,26 +185,45 @@ export async function syncWithCloud(
       updated_at: new Date().toISOString(),
     }));
 
-  // Push any local-only or newer records up to Supabase
-  const ops: PromiseLike<unknown>[] = [];
+  // Push any local-only or newer records up to Supabase and surface any errors
+  const namedOps: Array<{ label: string; promise: PromiseLike<{ error: { message: string } | null }> }> = [];
   if (logsToPush.length > 0) {
-    ops.push(client.from('metricia_logs').upsert(logsToPush, { onConflict: 'user_id,date' }));
+    namedOps.push({
+      label: 'daily logs',
+      promise: client.from('metricia_logs').upsert(logsToPush, { onConflict: 'user_id,date' }),
+    });
   }
   if (checkinsToPush.length > 0) {
-    ops.push(client.from('metricia_checkins').upsert(checkinsToPush, { onConflict: 'user_id,date' }));
+    namedOps.push({
+      label: 'waist check-ins',
+      promise: client.from('metricia_checkins').upsert(checkinsToPush, { onConflict: 'user_id,date' }),
+    });
   }
   if (shouldPushProfile) {
-    ops.push(
-      client.from('metricia_profiles').upsert(
+    namedOps.push({
+      label: 'profile',
+      promise: client.from('metricia_profiles').upsert(
         { user_id: userId, payload: mergedProfile, updated_at: new Date().toISOString() },
         { onConflict: 'user_id' },
       ),
-    );
+    });
   }
   if (foodsToPush.length > 0) {
-    ops.push(client.from('metricia_custom_foods').upsert(foodsToPush, { onConflict: 'user_id,name' }));
+    namedOps.push({
+      label: 'saved foods',
+      promise: client.from('metricia_custom_foods').upsert(foodsToPush, { onConflict: 'user_id,name' }),
+    });
   }
-  await Promise.all(ops);
+
+  if (namedOps.length > 0) {
+    const results = await Promise.all(namedOps.map((op) => op.promise));
+    for (let i = 0; i < results.length; i++) {
+      const err = results[i]?.error;
+      if (err) {
+        throw new Error(`Cloud save failed (${namedOps[i].label}): ${err.message}`);
+      }
+    }
+  }
 
   return {
     data: { logs: mergedLogs, checkins: mergedCheckins },
@@ -211,28 +231,38 @@ export async function syncWithCloud(
     customFoods: mergedFoods,
     pushedCount: logsToPush.length + checkinsToPush.length + foodsToPush.length + (shouldPushProfile ? 1 : 0),
     pulledCount,
+    cloudTotalLogs: Object.keys(mergedLogs).length,
   };
+}
+
+function assertNoCloudError(label: string, error: { message: string } | null): void {
+  if (error) {
+    console.error(`[Metricia sync] ${label} failed:`, error.message);
+    throw new Error(`Cloud sync (${label}) failed: ${error.message}`);
+  }
 }
 
 export async function pushCloudDailyLog(userId: string, log: DailyLog): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
-  await client.from('metricia_logs').upsert(
+  const { error } = await client.from('metricia_logs').upsert(
     { user_id: userId, date: log.date, payload: log, updated_at: log.updatedAt || new Date().toISOString() },
     { onConflict: 'user_id,date' },
   );
+  assertNoCloudError('daily log', error);
 }
 
 export async function deleteCloudDailyLog(userId: string, date: string): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
-  await client.from('metricia_logs').delete().eq('user_id', userId).eq('date', date);
+  const { error } = await client.from('metricia_logs').delete().eq('user_id', userId).eq('date', date);
+  assertNoCloudError('delete log', error);
 }
 
 export async function pushCloudWaistCheckIn(userId: string, checkin: WaistCheckIn): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
-  await client.from('metricia_checkins').upsert(
+  const { error } = await client.from('metricia_checkins').upsert(
     {
       user_id: userId,
       date: checkin.date,
@@ -242,34 +272,39 @@ export async function pushCloudWaistCheckIn(userId: string, checkin: WaistCheckI
     },
     { onConflict: 'user_id,date' },
   );
+  assertNoCloudError('waist check-in', error);
 }
 
 export async function deleteCloudWaistCheckIn(userId: string, date: string): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
-  await client.from('metricia_checkins').delete().eq('user_id', userId).eq('date', date);
+  const { error } = await client.from('metricia_checkins').delete().eq('user_id', userId).eq('date', date);
+  assertNoCloudError('delete waist check-in', error);
 }
 
 export async function pushCloudProfile(userId: string, profile: UserProfile): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
-  await client.from('metricia_profiles').upsert(
+  const { error } = await client.from('metricia_profiles').upsert(
     { user_id: userId, payload: profile, updated_at: new Date().toISOString() },
     { onConflict: 'user_id' },
   );
+  assertNoCloudError('profile', error);
 }
 
 export async function pushCloudCustomFood(userId: string, food: FoodItem): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
-  await client.from('metricia_custom_foods').upsert(
+  const { error } = await client.from('metricia_custom_foods').upsert(
     { user_id: userId, name: food.name, payload: food, updated_at: new Date().toISOString() },
     { onConflict: 'user_id,name' },
   );
+  assertNoCloudError('custom food', error);
 }
 
 export async function deleteCloudCustomFood(userId: string, foodName: string): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
-  await client.from('metricia_custom_foods').delete().eq('user_id', userId).eq('name', foodName);
+  const { error } = await client.from('metricia_custom_foods').delete().eq('user_id', userId).eq('name', foodName);
+  assertNoCloudError('delete custom food', error);
 }

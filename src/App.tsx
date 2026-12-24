@@ -110,9 +110,14 @@ export function App() {
         const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         setLastSyncedLabel(`Synced ${timeStr}`);
         if (!silent) {
-          notify(`Synced with cloud ✓ (${merged.pulledCount} pulled, ${merged.pushedCount} pushed)`);
+          if (merged.pulledCount === 0 && merged.pushedCount === 0 && merged.cloudTotalLogs === 0) {
+            notify('Connected, but cloud has 0 logs yet — sign in & Sync on your device with logs first');
+          } else {
+            notify(`Synced with cloud ✓ (${merged.pulledCount} pulled, ${merged.pushedCount} pushed)`);
+          }
         }
       } catch (err) {
+        setLastSyncedLabel('Sync error');
         if (!silent) {
           notify(err instanceof Error ? err.message : 'Cloud sync failed');
         }
