@@ -30,6 +30,17 @@ import {
   saveProfile,
   saveTheme,
 } from './lib/storage';
+import {
+  deleteCloudCustomFood,
+  deleteCloudDailyLog,
+  deleteCloudWaistCheckIn,
+  getSupabaseClient,
+  pushCloudCustomFood,
+  pushCloudDailyLog,
+  pushCloudProfile,
+  pushCloudWaistCheckIn,
+  syncWithCloud,
+} from './lib/supabase';
 import type {
   DailyLog,
   FoodItem,
@@ -48,6 +59,19 @@ export function App() {
   const [geminiApiKey, setGeminiApiKey] = useState<string>(() => loadGeminiApiKey());
   const [customFoods, setCustomFoods] = useState<FoodItem[]>(() => loadCustomFoods());
 
+  const [cloudUserId, setCloudUserId] = useState<string | null>(null);
+  const [cloudEmail, setCloudEmail] = useState<string | null>(null);
+  const [cloudSyncing, setCloudSyncing] = useState(false);
+  const [lastSyncedLabel, setLastSyncedLabel] = useState<string | null>(null);
+  const [cloudConfigTick, setCloudConfigTick] = useState(0);
+
+  const dataRef = useRef(data);
+  const profileRef = useRef(profile);
+  const customFoodsRef = useRef(customFoods);
+  dataRef.current = data;
+  profileRef.current = profile;
+  customFoodsRef.current = customFoods;
+
   const [activeTab, setActiveTab] = useState<TabId>('today');
   const [selectedDate, setSelectedDate] = useState<string>(() => todayLocalISO());
   const [requestedModule, setRequestedModule] = useState<LogModuleView | null>(null);
@@ -65,6 +89,74 @@ export function App() {
       setToastMsg(null);
     }, 2700);
   }, []);
+
+  const runCloudSync = useCallback(
+    async (userId: string, silent = false) => {
+      setCloudSyncing(true);
+      try {
+        const merged = await syncWithCloud(
+          userId,
+          dataRef.current,
+          profileRef.current,
+          customFoodsRef.current,
+        );
+        setData(merged.data);
+        savePersistedData(merged.data);
+        setProfile(merged.profile);
+        saveProfile(merged.profile);
+        setCustomFoods(merged.customFoods);
+        saveCustomFoods(merged.customFoods);
+
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setLastSyncedLabel(`Synced ${timeStr}`);
+        if (!silent) {
+          notify(`Synced with cloud ✓ (${merged.pulledCount} pulled, ${merged.pushedCount} pushed)`);
+        }
+      } catch (err) {
+        if (!silent) {
+          notify(err instanceof Error ? err.message : 'Cloud sync failed');
+        }
+      } finally {
+        setCloudSyncing(false);
+      }
+    },
+    [notify],
+  );
+
+  // Supabase auth session listener
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) {
+      setCloudUserId(null);
+      setCloudEmail(null);
+      return;
+    }
+
+    let cancelled = false;
+    void client.auth.getSession().then(({ data: sessionData }) => {
+      if (cancelled) return;
+      const user = sessionData.session?.user ?? null;
+      setCloudUserId(user?.id ?? null);
+      setCloudEmail(user?.email ?? null);
+      if (user?.id) {
+        void runCloudSync(user.id, true);
+      }
+    });
+
+    const { data: authListener } = client.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user ?? null;
+      setCloudUserId(user?.id ?? null);
+      setCloudEmail(user?.email ?? null);
+      if (user?.id) {
+        void runCloudSync(user.id, true);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      authListener.subscription.unsubscribe();
+    };
+  }, [cloudConfigTick, runCloudSync]);
 
   // Sync HTML class & meta theme-color
   useEffect(() => {
@@ -130,8 +222,10 @@ export function App() {
       const nextProf = { ...profile, currentWeight: log.morningWeight };
       setProfile(nextProf);
       saveProfile(nextProf);
+      if (cloudUserId) void pushCloudProfile(cloudUserId, nextProf);
     }
 
+    if (cloudUserId) void pushCloudDailyLog(cloudUserId, log);
     notify(`Saved log for ${formatShortDate(log.date)} ✓`);
   }
 
@@ -190,6 +284,7 @@ export function App() {
     };
     setData(nextData);
     savePersistedData(nextData);
+    if (cloudUserId) void pushCloudDailyLog(cloudUserId, updatedLog);
     notify(`Added ${foodName} (+${added.kcal} kcal, +${added.p}g P) ✓`);
   }
 
@@ -203,6 +298,7 @@ export function App() {
   function handleSaveProfile(nextProf: UserProfile) {
     setProfile(nextProf);
     saveProfile(nextProf);
+    if (cloudUserId) void pushCloudProfile(cloudUserId, nextProf);
     notify('Profile & daily macro targets updated ✓');
   }
 
@@ -214,10 +310,12 @@ export function App() {
   }
 
   function handleSaveCustomFood(food: FoodItem) {
+    const saved: FoodItem = { ...food, source: 'custom' as const };
     const filtered = customFoods.filter((c) => c.name.toLowerCase() !== food.name.toLowerCase());
-    const next = [{ ...food, source: 'custom' as const }, ...filtered];
+    const next = [saved, ...filtered];
     setCustomFoods(next);
     saveCustomFoods(next);
+    if (cloudUserId) void pushCloudCustomFood(cloudUserId, saved);
     notify(`Saved "${food.name.split('(')[0].trim()}" to your offline foods ✓`);
   }
 
@@ -225,6 +323,7 @@ export function App() {
     const next = customFoods.filter((c) => c.name !== foodName);
     setCustomFoods(next);
     saveCustomFoods(next);
+    if (cloudUserId) void deleteCloudCustomFood(cloudUserId, foodName);
     notify('Removed saved food');
   }
 
@@ -246,6 +345,7 @@ export function App() {
     const nextData: PersistedData = { ...data, logs: nextLogs };
     setData(nextData);
     savePersistedData(nextData);
+    if (cloudUserId) void deleteCloudDailyLog(cloudUserId, dateISO);
 
     const latestRemaining = getLatestLoggedWeight(nextLogs);
     const nextCurr = latestRemaining !== null ? latestRemaining : profile.startWeight;
@@ -253,6 +353,7 @@ export function App() {
       const nextProf = { ...profile, currentWeight: nextCurr };
       setProfile(nextProf);
       saveProfile(nextProf);
+      if (cloudUserId) void pushCloudProfile(cloudUserId, nextProf);
     }
 
     notify(`Deleted log for ${formatShortDate(dateISO)}`);
@@ -264,6 +365,7 @@ export function App() {
     const nextData: PersistedData = { ...data, checkins: nextCheckins };
     setData(nextData);
     savePersistedData(nextData);
+    if (cloudUserId) void pushCloudWaistCheckIn(cloudUserId, checkin);
     notify(`Saved bi-weekly waist check-in (${checkin.waistCm.toFixed(1)} cm) ✓`);
   }
 
@@ -274,6 +376,7 @@ export function App() {
     };
     setData(nextData);
     savePersistedData(nextData);
+    if (cloudUserId) void deleteCloudWaistCheckIn(cloudUserId, dateISO);
     notify('Removed waist check-in');
   }
 
@@ -491,6 +594,12 @@ export function App() {
         effectiveCurrentWeight={effectiveCurrentWeight}
         latestLoggedWeight={getLatestLoggedWeight(data.logs)}
         geminiApiKey={geminiApiKey}
+        cloudEmail={cloudEmail}
+        cloudSyncing={cloudSyncing}
+        lastSyncedLabel={lastSyncedLabel}
+        onSyncNow={() => cloudUserId && void runCloudSync(cloudUserId, false)}
+        onCloudConfigChanged={() => setCloudConfigTick((t) => t + 1)}
+        onNotify={notify}
         onClose={() => setProfileOpen(false)}
         onSaveProfile={handleSaveProfile}
         onSaveGeminiApiKey={handleSaveGeminiKey}

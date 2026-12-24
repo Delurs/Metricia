@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Eye, EyeOff, KeyRound, RotateCcw, Save, Sparkles, X } from 'lucide-react';
 import { createDefaultProfile } from '../constants/defaults';
+import { CloudSyncSection } from './CloudSyncSection';
 import type { DayTypeId, SplitProgramId, UserProfile } from '../types/metricia';
 
 interface ProfileModalProps {
@@ -10,6 +11,12 @@ interface ProfileModalProps {
   effectiveCurrentWeight: number;
   latestLoggedWeight: number | null;
   geminiApiKey: string;
+  cloudEmail: string | null;
+  cloudSyncing: boolean;
+  lastSyncedLabel: string | null;
+  onSyncNow: () => void;
+  onCloudConfigChanged: () => void;
+  onNotify: (msg: string) => void;
   onClose: () => void;
   onSaveProfile: (next: UserProfile) => void;
   onSaveGeminiApiKey: (nextKey: string) => void;
@@ -21,6 +28,12 @@ export function ProfileModal({
   effectiveCurrentWeight,
   latestLoggedWeight,
   geminiApiKey,
+  cloudEmail,
+  cloudSyncing,
+  lastSyncedLabel,
+  onSyncNow,
+  onCloudConfigChanged,
+  onNotify,
   onClose,
   onSaveProfile,
   onSaveGeminiApiKey,
@@ -114,7 +127,7 @@ export function ProfileModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 10 }}
             transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-            className="surface-card metricia-scroll max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl p-6 shadow-2xl"
+            className="surface-card metricia-scroll max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl p-6 shadow-2xl"
           >
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
@@ -137,6 +150,16 @@ export function ProfileModal({
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Mobile <-> Desktop Cloud Sync */}
+              <CloudSyncSection
+                userEmail={cloudEmail}
+                syncing={cloudSyncing}
+                lastSyncedLabel={lastSyncedLabel}
+                onSyncNow={onSyncNow}
+                onConfigChanged={onCloudConfigChanged}
+                onNotify={onNotify}
+              />
+
               {/* Free Gemini AI Key Section */}
               <div
                 className="surface-subcard space-y-2.5 rounded-2xl p-4"

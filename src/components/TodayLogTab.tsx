@@ -521,7 +521,7 @@ export function TodayLogTab({
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.97, y: 10 }}
                   transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-                  className="surface-card flex h-[640px] max-h-[86vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl shadow-2xl"
+                  className="surface-card flex h-[640px] max-h-[86dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl shadow-2xl"
                 >
                   <div
                     className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-7"

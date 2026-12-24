@@ -9,6 +9,7 @@ const THEME_KEY = 'metricia_theme_v2';
 const LEGACY_THEME_KEY = 'workout_journey_theme_v1';
 const GEMINI_KEY_STORAGE = 'metricia_gemini_api_key_v1';
 const CUSTOM_FOODS_KEY = 'metricia_custom_foods_v1';
+const SUPABASE_CONFIG_KEY = 'metricia_supabase_config_v1';
 
 const memoryFallback = new Map<string, string>();
 let persistentAvailable = true;
@@ -201,4 +202,50 @@ export function loadCustomFoods(): FoodItem[] {
 
 export function saveCustomFoods(items: FoodItem[]): void {
   safeSet(CUSTOM_FOODS_KEY, JSON.stringify(items));
+}
+
+export interface SupabaseStoredConfig {
+  url: string;
+  anonKey: string;
+}
+
+export function loadSupabaseConfig(): SupabaseStoredConfig | null {
+  const envUrl = String(import.meta.env.VITE_SUPABASE_URL ?? '').trim();
+  const envKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
+  if (envUrl && envKey) {
+    return { url: envUrl, anonKey: envKey };
+  }
+  const raw = safeGet(SUPABASE_CONFIG_KEY);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<SupabaseStoredConfig>;
+    if (typeof parsed.url === 'string' && typeof parsed.anonKey === 'string' && parsed.url && parsed.anonKey) {
+      return { url: parsed.url.trim(), anonKey: parsed.anonKey.trim() };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function isSupabaseEnvConfigured(): boolean {
+  return Boolean(
+    String(import.meta.env.VITE_SUPABASE_URL ?? '').trim() &&
+      String(import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim(),
+  );
+}
+
+export function saveSupabaseConfig(cfg: SupabaseStoredConfig | null): void {
+  if (!cfg || !cfg.url.trim() || !cfg.anonKey.trim()) {
+    try {
+      window.localStorage.removeItem(SUPABASE_CONFIG_KEY);
+    } catch {
+      memoryFallback.delete(SUPABASE_CONFIG_KEY);
+    }
+    return;
+  }
+  safeSet(
+    SUPABASE_CONFIG_KEY,
+    JSON.stringify({ url: cfg.url.trim().replace(/\/+$/, ''), anonKey: cfg.anonKey.trim() }),
+  );
 }
