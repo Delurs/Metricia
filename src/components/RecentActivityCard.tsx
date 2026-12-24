@@ -114,9 +114,9 @@ export function RecentActivityCard({ logsAsc, onViewAll, onSelectDate }: RecentA
   }
 
   return (
-    <section className="surface-card flex h-full min-h-0 flex-col justify-between rounded-3xl p-4 xl:p-5">
+    <section className="surface-card flex flex-col justify-between rounded-3xl p-4 lg:h-full lg:min-h-0 xl:p-5">
       {/* Header */}
-      <div className="mb-2 flex shrink-0 items-start justify-between gap-3">
+      <div className="mb-2.5 flex shrink-0 items-start justify-between gap-3 sm:mb-2">
         <div className="flex items-start gap-3">
           <span
             className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
@@ -146,7 +146,7 @@ export function RecentActivityCard({ logsAsc, onViewAll, onSelectDate }: RecentA
       </div>
 
       {/* Connected Vertical Timeline */}
-      <div className="relative my-auto flex flex-1 min-h-0 flex-col justify-center pl-1">
+      <div className="relative flex flex-col justify-center pl-1 lg:my-auto lg:flex-1 lg:min-h-0">
         {/* Vertical Timeline Spine */}
         {items.length > 1 && (
           <div
@@ -162,7 +162,7 @@ export function RecentActivityCard({ logsAsc, onViewAll, onSelectDate }: RecentA
               key={item.id}
               type="button"
               onClick={() => item.dateISO && onSelectDate(item.dateISO)}
-              className="group relative flex w-full cursor-pointer items-center gap-3.5 rounded-xl py-1 pr-2 text-left transition-colors hover:opacity-95"
+              className="group relative flex w-full cursor-pointer items-center gap-3 rounded-xl py-1 pr-1 text-left transition-colors hover:opacity-95 sm:gap-3.5 sm:pr-2"
             >
               {/* Timeline Glowing Dot */}
               <span
@@ -173,15 +173,15 @@ export function RecentActivityCard({ logsAsc, onViewAll, onSelectDate }: RecentA
                 }}
               />
 
-              {/* Date Column */}
+              {/* Desktop Date Column */}
               <span
-                className="tabular-nums w-24 shrink-0 text-xs font-semibold sm:w-28"
+                className="tabular-nums hidden w-28 shrink-0 text-xs font-semibold sm:inline-block"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 {item.dateLabel}
               </span>
 
-              {/* Activity Icon + Description */}
+              {/* Activity Icon + Description (stacks date cleanly on mobile) */}
               <span className="flex min-w-0 flex-1 items-center gap-2.5">
                 <span
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
@@ -189,11 +189,19 @@ export function RecentActivityCard({ logsAsc, onViewAll, onSelectDate }: RecentA
                 >
                   {renderIcon(item.icon)}
                 </span>
-                <span
-                  className="truncate text-xs font-semibold group-hover:underline sm:text-[13px]"
-                  style={{ color: 'var(--text)' }}
-                >
-                  {item.summary}
+                <span className="flex min-w-0 flex-1 flex-col sm:block">
+                  <span
+                    className="tabular-nums text-[11px] font-semibold sm:hidden"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    {item.dateLabel}
+                  </span>
+                  <span
+                    className="truncate text-xs font-semibold group-hover:underline sm:text-[13px]"
+                    style={{ color: 'var(--text)' }}
+                  >
+                    {item.summary}
+                  </span>
                 </span>
               </span>
             </button>

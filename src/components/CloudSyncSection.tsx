@@ -160,16 +160,16 @@ export function CloudSyncSection({
           </div>
         </div>
       ) : userEmail ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
+          <p className="min-w-0 truncate text-xs" style={{ color: 'var(--text-secondary)' }}>
             Signed in as <strong style={{ color: 'var(--text)' }}>{userEmail}</strong>
           </p>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2 sm:gap-1.5">
             <button
               type="button"
               onClick={onSyncNow}
               disabled={syncing}
-              className="flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11.5px] font-bold"
+              className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11.5px] font-bold sm:flex-initial sm:py-1.5"
               style={{
                 backgroundColor: 'var(--emerald-soft)',
                 color: 'var(--emerald-text)',
@@ -182,7 +182,7 @@ export function CloudSyncSection({
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="flex cursor-pointer items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11.5px] font-semibold"
+              className="flex cursor-pointer items-center justify-center gap-1 rounded-xl px-3 py-2 text-[11.5px] font-semibold sm:px-2.5 sm:py-1.5"
               style={{
                 backgroundColor: 'var(--input)',
                 color: 'var(--muted)',
@@ -196,10 +196,10 @@ export function CloudSyncSection({
         </div>
       ) : (
         <div className="space-y-2.5">
-          <p className="text-[11.5px]" style={{ color: 'var(--muted)' }}>
+          <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--muted)' }}>
             Sign in once on each device to merge and sync your logs automatically (existing local data is preserved).
           </p>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <input
               type="email"
               value={emailInput}
@@ -211,30 +211,32 @@ export function CloudSyncSection({
                 }
               }}
               placeholder="you@email.com"
-              className="metricia-input flex-1 text-xs"
-              style={{ minHeight: '36px', minWidth: '180px' }}
+              className="metricia-input min-w-0 flex-1 text-xs"
+              style={{ minHeight: '40px' }}
             />
-            <button
-              type="button"
-              onClick={() => void handleMagicLink()}
-              disabled={sendingLink}
-              className="metricia-cta-btn flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold"
-            >
-              <Mail className="h-3.5 w-3.5" />
-              <span>{sendingLink ? 'Sending...' : 'Email Link'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleGoogleLogin()}
-              className="shrink-0 cursor-pointer rounded-xl px-3 py-2 text-xs font-bold"
-              style={{
-                backgroundColor: 'var(--input)',
-                color: 'var(--text)',
-                border: '1px solid var(--border)',
-              }}
-            >
-              Google
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleMagicLink()}
+                disabled={sendingLink}
+                className="metricia-cta-btn flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-extrabold sm:flex-initial sm:py-2"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                <span>{sendingLink ? 'Sending...' : 'Email Link'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleGoogleLogin()}
+                className="shrink-0 cursor-pointer rounded-xl px-3.5 py-2.5 text-xs font-bold sm:px-3 sm:py-2"
+                style={{
+                  backgroundColor: 'var(--input)',
+                  color: 'var(--text)',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                Google
+              </button>
+            </div>
           </div>
           {!envConfigured && (
             <button

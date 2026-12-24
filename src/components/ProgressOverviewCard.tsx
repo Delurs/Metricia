@@ -18,16 +18,16 @@ export function ProgressOverviewCard({ logsAsc, startWeight }: ProgressOverviewC
   const filteredSeries = useMemo(() => filterSeriesByRange(fullSeries, range), [fullSeries, range]);
 
   return (
-    <section className="surface-card flex h-full min-h-0 flex-col justify-between rounded-3xl p-4 xl:p-5">
-      <div className="mb-1.5 flex shrink-0 flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-start gap-3">
+    <section className="surface-card flex flex-col justify-between rounded-3xl p-4 lg:h-full lg:min-h-0 xl:p-5">
+      <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 sm:mb-1.5">
+        <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
           <span
             className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
             style={{ backgroundColor: 'var(--emerald-soft)', color: 'var(--emerald)' }}
           >
             <TrendingUp className="h-4 w-4" />
           </span>
-          <div>
+          <div className="min-w-0">
             <h3 className="text-[15px] font-extrabold tracking-tight sm:text-base" style={{ color: 'var(--text)' }}>
               Progress Overview
             </h3>
@@ -38,7 +38,7 @@ export function ProgressOverviewCard({ logsAsc, startWeight }: ProgressOverviewC
         </div>
 
         {/* 1W | 1M | 3M | 1Y Range Pills */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           {RANGES.map((r) => {
             const active = range === r;
             return (
@@ -46,7 +46,7 @@ export function ProgressOverviewCard({ logsAsc, startWeight }: ProgressOverviewC
                 key={r}
                 type="button"
                 onClick={() => setRange(r)}
-                className="cursor-pointer rounded-full px-2.5 py-1 text-[11.5px] font-extrabold transition-all"
+                className="cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-extrabold transition-all sm:text-[11.5px]"
                 style={
                   active
                     ? {
@@ -68,7 +68,7 @@ export function ProgressOverviewCard({ logsAsc, startWeight }: ProgressOverviewC
         </div>
       </div>
 
-      <div className="flex flex-1 min-h-0 flex-col justify-center">
+      <div className="flex min-h-[140px] flex-col justify-center lg:flex-1 lg:min-h-0">
         <WeightTrendChart
           series={filteredSeries}
           startWeight={startWeight}

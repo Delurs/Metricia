@@ -50,14 +50,14 @@ export function LiftingSection({
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18 }}
-      className="space-y-5"
+      className="space-y-4 sm:space-y-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="space-y-1.5">
           <span className="block text-xs font-bold sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
             Active Session
           </span>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
             {splitConfig.sessions.map((sess) => {
               const active = session === sess;
               return (
@@ -65,7 +65,7 @@ export function LiftingSection({
                   key={sess}
                   type="button"
                   onClick={() => onSelectSession(sess)}
-                  className="cursor-pointer whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-extrabold transition-all sm:text-sm"
+                  className="cursor-pointer whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-extrabold transition-all sm:px-4 sm:py-2.5 sm:text-sm"
                   style={
                     active
                       ? {
@@ -91,7 +91,7 @@ export function LiftingSection({
           <span className="block text-xs font-bold sm:text-right" style={{ color: 'var(--muted)' }}>
             Training Split
           </span>
-          <div className="surface-inset inline-flex rounded-xl p-1">
+          <div className="surface-inset grid w-full grid-cols-2 rounded-xl p-1 sm:inline-flex sm:w-auto">
             {(['ant_post', 'arnold'] as SplitProgramId[]).map((progId) => {
               const active = splitProgram === progId;
               return (
@@ -99,7 +99,7 @@ export function LiftingSection({
                   key={progId}
                   type="button"
                   onClick={() => onSelectSplitProgram(progId)}
-                  className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-extrabold transition-all"
+                  className="cursor-pointer rounded-lg px-2.5 py-1.5 text-center text-xs font-extrabold transition-all sm:px-3"
                   style={
                     active
                       ? {
@@ -144,8 +144,15 @@ export function LiftingSection({
             {exercises.map((row, index) => {
               const unit: WeightUnit = row.weightUnit === 'lbs' ? 'lbs' : 'kg';
               return (
-                <div key={row.id} className="grid grid-cols-12 items-center gap-2.5">
-                  <div className="col-span-12 sm:col-span-5">
+                <div
+                  key={row.id}
+                  className="grid grid-cols-12 items-center gap-2 rounded-2xl border p-2.5 sm:gap-2.5 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0"
+                  style={{
+                    backgroundColor: 'var(--card-subtle)',
+                    borderColor: 'var(--border)',
+                  }}
+                >
+                  <div className="col-span-10 sm:order-1 sm:col-span-5">
                     <input
                       type="text"
                       list={datalistId}
@@ -155,12 +162,23 @@ export function LiftingSection({
                           prev.map((item) => (item.id === row.id ? { ...item, name: e.target.value } : item)),
                         )
                       }
-                      placeholder={`Exercise ${index + 1} (e.g. Bench Press (Dumbbell))`}
+                      placeholder={`Exercise ${index + 1} (e.g. Bench Press)`}
                       className="metricia-input text-sm"
-                      style={{ minHeight: '46px' }}
+                      style={{ minHeight: '44px' }}
                     />
                   </div>
-                  <div className="relative col-span-5 flex items-center sm:col-span-3">
+                  <div className="col-span-2 flex justify-end sm:order-4 sm:col-span-1">
+                    <button
+                      type="button"
+                      onClick={() => onUpdateExercises((prev) => prev.filter((item) => item.id !== row.id))}
+                      aria-label="Remove exercise"
+                      className="surface-inset flex h-[44px] w-11 cursor-pointer items-center justify-center rounded-xl transition-colors hover:opacity-80"
+                      style={{ color: 'var(--muted)' }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="relative col-span-6 flex items-center sm:order-2 sm:col-span-3">
                     <input
                       type="text"
                       inputMode="decimal"
@@ -170,9 +188,9 @@ export function LiftingSection({
                           prev.map((item) => (item.id === row.id ? { ...item, weight: e.target.value } : item)),
                         )
                       }
-                      placeholder="e.g. 18, 20.5, 20.5"
-                      className="metricia-input tabular-nums pr-14 text-sm"
-                      style={{ minHeight: '46px' }}
+                      placeholder="Weight (18, 20.5)"
+                      className="metricia-input tabular-nums pr-13 text-sm"
+                      style={{ minHeight: '44px' }}
                     />
                     <button
                       type="button"
@@ -186,7 +204,7 @@ export function LiftingSection({
                           ),
                         )
                       }
-                      className="absolute right-2 cursor-pointer rounded-lg px-2 py-1 text-[11px] font-extrabold transition-colors"
+                      className="absolute right-1.5 cursor-pointer rounded-lg px-2 py-1 text-[11px] font-extrabold transition-colors"
                       style={{
                         backgroundColor: 'var(--emerald-soft)',
                         color: 'var(--emerald-text)',
@@ -196,7 +214,7 @@ export function LiftingSection({
                       {unit}
                     </button>
                   </div>
-                  <div className="col-span-5 sm:col-span-3">
+                  <div className="col-span-6 sm:order-3 sm:col-span-3">
                     <input
                       type="text"
                       value={row.reps}
@@ -205,21 +223,10 @@ export function LiftingSection({
                           prev.map((item) => (item.id === row.id ? { ...item, reps: e.target.value } : item)),
                         )
                       }
-                      placeholder="e.g. 8, 10, 10"
+                      placeholder="Reps (8, 10, 10)"
                       className="metricia-input tabular-nums text-sm"
-                      style={{ minHeight: '46px' }}
+                      style={{ minHeight: '44px' }}
                     />
-                  </div>
-                  <div className="col-span-2 flex justify-end sm:col-span-1">
-                    <button
-                      type="button"
-                      onClick={() => onUpdateExercises((prev) => prev.filter((item) => item.id !== row.id))}
-                      aria-label="Remove exercise"
-                      className="surface-inset flex h-[46px] w-11 cursor-pointer items-center justify-center rounded-xl transition-colors hover:opacity-80"
-                      style={{ color: 'var(--muted)' }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
                   </div>
                 </div>
               );

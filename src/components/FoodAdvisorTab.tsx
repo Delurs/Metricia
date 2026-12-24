@@ -204,22 +204,22 @@ export function FoodAdvisorTab({
   }
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 gap-3.5 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-3.5 lg:h-full lg:min-h-0 lg:grid-cols-12">
       {/* Left Column: Conversational Lookup + PH / AI Results */}
-      <section className="surface-card flex h-full min-h-0 flex-col rounded-3xl p-4 xl:p-5 lg:col-span-5">
+      <section className="surface-card flex min-w-0 flex-col rounded-3xl p-4 lg:col-span-5 lg:h-full lg:min-h-0 xl:p-5">
         <div className="flex shrink-0 items-start justify-between gap-2">
-          <div className="flex items-start gap-2.5">
+          <div className="flex min-w-0 items-start gap-2.5">
             <span
               className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
               style={{ backgroundColor: 'var(--emerald-soft)', color: 'var(--emerald)' }}
             >
               <Sparkles className="h-4 w-4" />
             </span>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-[15px] font-extrabold tracking-tight sm:text-base" style={{ color: 'var(--text)' }}>
                 Can I Eat This?
               </h3>
-              <p className="text-[11px]" style={{ color: 'var(--muted)' }}>
+              <p className="mt-0.5 text-[11px] leading-snug" style={{ color: 'var(--muted)' }}>
                 PH convenience, street foods, barcodes &amp; free Gemini AI.
               </p>
             </div>
@@ -231,7 +231,7 @@ export function FoodAdvisorTab({
               setKeyInput(geminiApiKey);
               setKeyDrawerOpen((o) => !o);
             }}
-            className="flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition-colors"
+            className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-extrabold transition-colors"
             style={
               hasKey
                 ? {
@@ -315,8 +315,8 @@ export function FoodAdvisorTab({
               }
             }}
             placeholder='Search any food...'
-            className="metricia-input text-xs"
-            style={{ minHeight: '38px', padding: '6px 12px' }}
+            className="metricia-input min-w-0 flex-1 text-xs"
+            style={{ minHeight: '42px', padding: '6px 12px' }}
           />
           <button
             type="button"
@@ -346,17 +346,17 @@ export function FoodAdvisorTab({
 
         {/* Results / Quick Staples Header */}
         <div
-          className="mt-3 mb-1.5 flex shrink-0 items-center justify-between text-[11px] font-bold"
+          className="mt-3 mb-1.5 flex shrink-0 items-center justify-between gap-2 text-[11px] font-bold"
           style={{ color: 'var(--muted)' }}
         >
-          <span>
+          <span className="truncate">
             {searchResults ? `Results (${searchResults.length})` : 'PH Convenience, Street Foods & Staples'}
           </span>
           {searchResults && (
             <button
               type="button"
               onClick={handleResetQuickStaples}
-              className="cursor-pointer font-bold hover:underline"
+              className="shrink-0 cursor-pointer font-bold hover:underline"
               style={{ color: 'var(--emerald-text)' }}
             >
               Reset List
@@ -364,8 +364,8 @@ export function FoodAdvisorTab({
           )}
         </div>
 
-        {/* Scrollable Food List */}
-        <div className="metricia-scroll flex-1 min-h-0 space-y-1.5 overflow-y-auto pr-1">
+        {/* Scrollable Food List (capped height on mobile so Verdict card stays right below) */}
+        <div className="metricia-scroll max-h-[240px] space-y-1.5 overflow-y-auto pr-1 lg:max-h-none lg:flex-1 lg:min-h-0">
           {activeList.map((item, idx) => {
             const active = idx === selectedFoodIdx;
             return (
@@ -444,14 +444,14 @@ export function FoodAdvisorTab({
       </section>
 
       {/* Right Column: Remaining Daily Budget + Verdict Simulator */}
-      <section className="surface-card flex h-full min-h-0 flex-col justify-between rounded-3xl p-4 xl:p-5 lg:col-span-7">
+      <section className="surface-card flex min-w-0 flex-col justify-between rounded-3xl p-4 lg:col-span-7 lg:h-full lg:min-h-0 xl:p-5">
         {/* Top Row: Date Stepper & Active Budget Status */}
         <div className="shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Utensils className="h-4 w-4" style={{ color: 'var(--emerald)' }} />
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <Utensils className="h-4 w-4 shrink-0" style={{ color: 'var(--emerald)' }} />
               <span className="text-sm font-extrabold" style={{ color: 'var(--text)' }}>
-                Remaining Macro Budget
+                Remaining Budget
               </span>
               <span
                 className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
@@ -462,20 +462,20 @@ export function FoodAdvisorTab({
             </div>
 
             <div
-              className="flex items-center rounded-full p-0.5 text-xs font-bold"
+              className="flex shrink-0 items-center rounded-full p-0.5 text-xs font-bold"
               style={{ backgroundColor: 'var(--card-inner)', border: '1px solid var(--border)' }}
             >
               <button
                 type="button"
                 onClick={() => onChangeDate(shiftDateISO(selectedDate, -1))}
                 aria-label="Previous day"
-                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full sm:h-6 sm:w-6"
                 style={{ color: 'var(--muted)' }}
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
               <span
-                className="tabular-nums px-2 text-[11.5px]"
+                className="tabular-nums whitespace-nowrap px-2 text-[11px] sm:text-[11.5px]"
                 style={{ color: isToday ? 'var(--emerald-text)' : 'var(--text)' }}
               >
                 {isToday ? `Today, ${formatShortDate(selectedDate)}` : formatShortDate(selectedDate)}
@@ -484,7 +484,7 @@ export function FoodAdvisorTab({
                 type="button"
                 onClick={() => onChangeDate(shiftDateISO(selectedDate, 1))}
                 aria-label="Next day"
-                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full"
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full sm:h-6 sm:w-6"
                 style={{ color: 'var(--muted)' }}
               >
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -543,8 +543,8 @@ export function FoodAdvisorTab({
 
         {/* Selected Food Verdict Card */}
         {selectedFood && foodEval && (
-          <div className="surface-subcard my-2.5 flex flex-1 min-h-0 flex-col justify-between rounded-2xl p-3.5 xl:p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="surface-subcard my-3 flex flex-col justify-between rounded-2xl p-3.5 lg:my-2.5 lg:flex-1 lg:min-h-0 xl:p-4">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-2">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <h4 className="text-sm font-extrabold sm:text-[15px]" style={{ color: 'var(--text)' }}>
@@ -590,13 +590,13 @@ export function FoodAdvisorTab({
               </div>
 
               {/* Portion Multiplier Presets + Bookmark */}
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-1">
                 {!alreadySavedCustom && (
                   <button
                     type="button"
                     onClick={handleBookmarkFood}
                     title="Save to your offline custom foods"
-                    className="mr-1 flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold"
+                    className="mr-0.5 flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold sm:mr-1 sm:px-2 sm:py-1"
                     style={{
                       backgroundColor: 'var(--emerald-soft)',
                       color: 'var(--emerald-text)',
@@ -615,7 +615,7 @@ export function FoodAdvisorTab({
                       key={p}
                       type="button"
                       onClick={() => setFoodPortionMult(p)}
-                      className="cursor-pointer rounded-lg px-2 py-1 text-[11px] font-bold"
+                      className="cursor-pointer rounded-lg px-2.5 py-1.5 text-[11px] font-bold sm:px-2 sm:py-1"
                       style={
                         active
                           ? {
@@ -642,15 +642,15 @@ export function FoodAdvisorTab({
                   value={foodPortionMult}
                   onChange={(e) => setFoodPortionMult(e.target.value)}
                   className="metricia-input tabular-nums text-center text-xs"
-                  style={{ width: '54px', minHeight: '28px', padding: '2px 5px' }}
+                  style={{ width: '58px', minHeight: '32px', padding: '2px 5px' }}
                 />
               </div>
             </div>
 
             {/* 4 Scaled Macro Tiles */}
-            <div className="my-2.5 grid grid-cols-4 gap-2">
+            <div className="my-3 grid grid-cols-2 gap-2 min-[380px]:grid-cols-4 lg:my-2.5">
               <div className="surface-inset rounded-xl p-2 text-center">
-                <div className="text-[10.5px] font-semibold" style={{ color: 'var(--muted)' }}>
+                <div className="truncate text-[10px] font-semibold sm:text-[10.5px]" style={{ color: 'var(--muted)' }}>
                   Calories
                 </div>
                 <div className="font-mono-num mt-0.5 text-sm font-extrabold" style={{ color: 'var(--emerald-text)' }}>
@@ -658,7 +658,7 @@ export function FoodAdvisorTab({
                 </div>
               </div>
               <div className="surface-inset rounded-xl p-2 text-center">
-                <div className="text-[10.5px] font-semibold" style={{ color: 'var(--muted)' }}>
+                <div className="truncate text-[10px] font-semibold sm:text-[10.5px]" style={{ color: 'var(--muted)' }}>
                   Protein
                 </div>
                 <div className="font-mono-num mt-0.5 text-sm font-extrabold">
@@ -666,7 +666,7 @@ export function FoodAdvisorTab({
                 </div>
               </div>
               <div className="surface-inset rounded-xl p-2 text-center">
-                <div className="text-[10.5px] font-semibold" style={{ color: 'var(--muted)' }}>
+                <div className="truncate text-[10px] font-semibold sm:text-[10.5px]" style={{ color: 'var(--muted)' }}>
                   Carbs
                 </div>
                 <div className="font-mono-num mt-0.5 text-sm font-extrabold">
@@ -674,7 +674,7 @@ export function FoodAdvisorTab({
                 </div>
               </div>
               <div className="surface-inset rounded-xl p-2 text-center">
-                <div className="text-[10.5px] font-semibold" style={{ color: 'var(--muted)' }}>
+                <div className="truncate text-[10px] font-semibold sm:text-[10.5px]" style={{ color: 'var(--muted)' }}>
                   Fat
                 </div>
                 <div className="font-mono-num mt-0.5 text-sm font-extrabold">
@@ -703,7 +703,7 @@ export function FoodAdvisorTab({
           whileHover={{ y: -1, filter: 'brightness(1.04)' }}
           whileTap={{ scale: 0.99 }}
           onClick={handleAddToNutrition}
-          className="metricia-cta-btn shrink-0 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl py-2.5 text-sm font-extrabold tracking-tight xl:py-3"
+          className="metricia-cta-btn shrink-0 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 text-sm font-extrabold tracking-tight sm:py-2.5 xl:py-3"
         >
           <Plus className="h-4 w-4 stroke-[2.8]" />
           <span>Add to {isToday ? "Today's" : formatShortDate(selectedDate)} Nutrition</span>

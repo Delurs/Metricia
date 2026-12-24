@@ -105,7 +105,7 @@ export function WeightTrendChart({
     const yMid = padT + plotH / 2;
 
     return (
-      <div className="relative flex h-full min-h-0 flex-col justify-center select-none">
+      <div className="relative flex flex-col justify-center select-none lg:h-full lg:min-h-0">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className={`block w-full ${compact ? 'max-h-[155px]' : 'max-h-[210px]'}`}
@@ -218,16 +218,16 @@ export function WeightTrendChart({
 
   return (
     <div className="relative select-none pt-1">
-      {/* Hover Readout Pill */}
+      {/* Hover / Tap Readout Pill */}
       {activePoint && hoverIdx !== null && (
         <div
-          className="surface-subcard pointer-events-none mb-2 flex flex-wrap items-center justify-between gap-3 rounded-xl px-3.5 py-2 text-xs"
+          className="surface-subcard pointer-events-none mb-2 flex flex-wrap items-center justify-between gap-1.5 rounded-xl px-3 py-1.5 text-[11px] sm:gap-3 sm:px-3.5 sm:py-2 sm:text-xs"
           style={{ borderColor: 'var(--emerald-border)' }}
         >
           <span className="font-bold" style={{ color: 'var(--text)' }}>
             {formatFriendlyDate(activePoint.date)}
           </span>
-          <div className="tabular-nums flex flex-wrap items-center gap-3">
+          <div className="tabular-nums flex flex-wrap items-center gap-2 sm:gap-3">
             <span style={{ color: 'var(--text-secondary)' }}>
               Weight: <strong style={{ color: 'var(--text)' }}>{activePoint.weight.toFixed(1)} kg</strong>
             </span>

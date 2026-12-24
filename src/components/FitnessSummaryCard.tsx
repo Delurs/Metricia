@@ -114,34 +114,34 @@ export function FitnessSummaryCard({ logsAsc, logsMap }: FitnessSummaryCardProps
   const strokeOffset = circumference * (1 - metrics.ringPct / 100);
 
   return (
-    <section className="surface-card relative flex h-full min-h-0 flex-col justify-between overflow-hidden rounded-3xl p-4 xl:p-5">
+    <section className="surface-card relative flex flex-col justify-between overflow-hidden rounded-3xl p-4 lg:h-full lg:min-h-0 xl:p-5">
       {/* Card Header */}
-      <div className="relative z-20 flex shrink-0 flex-wrap items-start justify-between gap-2.5">
-        <div className="flex items-start gap-3">
+      <div className="relative z-20 flex shrink-0 items-start justify-between gap-2">
+        <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
           <span
             className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
             style={{ backgroundColor: 'var(--emerald-soft)', color: 'var(--emerald)' }}
           >
             <BarChart3 className="h-4 w-4" />
           </span>
-          <div>
-            <h3 className="text-[15px] font-extrabold tracking-tight sm:text-base" style={{ color: 'var(--text)' }}>
+          <div className="min-w-0">
+            <h3 className="truncate text-[15px] font-extrabold tracking-tight sm:text-base" style={{ color: 'var(--text)' }}>
               Your Fitness Summary
             </h3>
-            <p className="text-[11.5px]" style={{ color: 'var(--muted)' }}>
+            <p className="mt-0.5 text-[11.5px] leading-snug" style={{ color: 'var(--muted)' }}>
               Stay on track with your fitness journey.
             </p>
           </div>
         </div>
 
         {/* Custom Animated Period Dropdown Pill */}
-        <div ref={menuRef} className="relative">
+        <div ref={menuRef} className="relative shrink-0">
           <button
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
             aria-haspopup="listbox"
             aria-expanded={menuOpen}
-            className="flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors"
+            className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-colors sm:px-3.5"
             style={{
               backgroundColor: 'var(--card-inner)',
               color: 'var(--text)',
@@ -192,10 +192,10 @@ export function FitnessSummaryCard({ logsAsc, logsMap }: FitnessSummaryCardProps
       </div>
 
       {/* Ring + 4 Telemetry Rows */}
-      <div className="relative z-10 my-auto grid flex-1 min-h-0 grid-cols-1 items-center gap-4 pt-2 sm:grid-cols-12">
+      <div className="relative z-10 mt-3 grid grid-cols-1 items-center gap-4 min-[360px]:grid-cols-[112px_minmax(0,1fr)] sm:mt-0 sm:grid-cols-12 sm:pt-2 lg:my-auto lg:flex-1 lg:min-h-0">
         {/* Glowing Circular Progress Ring */}
         <div className="flex items-center justify-center sm:col-span-5">
-          <div className="relative flex h-[132px] w-[132px] items-center justify-center xl:h-[144px] xl:w-[144px]">
+          <div className="relative flex h-[112px] w-[112px] items-center justify-center sm:h-[132px] sm:w-[132px] xl:h-[144px] xl:w-[144px]">
             <svg
               viewBox="0 0 156 156"
               className="h-full w-full -rotate-90 overflow-visible"
@@ -235,8 +235,8 @@ export function FitnessSummaryCard({ logsAsc, logsMap }: FitnessSummaryCardProps
             </svg>
 
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <Dumbbell className="mb-1.5 h-6 w-6" style={{ color: 'var(--text)' }} />
-              <span className="text-[14px] font-extrabold leading-tight" style={{ color: 'var(--text)' }}>
+              <Dumbbell className="mb-1 h-5 w-5 sm:mb-1.5 sm:h-6 sm:w-6" style={{ color: 'var(--text)' }} />
+              <span className="text-xs font-extrabold leading-tight sm:text-[14px]" style={{ color: 'var(--text)' }}>
                 {metrics.ringTopText}
                 <br />
                 {metrics.ringBottomText}
@@ -246,7 +246,7 @@ export function FitnessSummaryCard({ logsAsc, logsMap }: FitnessSummaryCardProps
         </div>
 
         {/* 4 Summary Metrics */}
-        <div className="space-y-3.5 sm:col-span-7">
+        <div className="min-w-0 space-y-2.5 sm:col-span-7 sm:space-y-3.5">
           <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px]">
             <span className="flex items-center gap-2.5 font-medium" style={{ color: 'var(--text-secondary)' }}>
               <Flame className="h-4 w-4 shrink-0" style={{ color: '#fb923c' }} />

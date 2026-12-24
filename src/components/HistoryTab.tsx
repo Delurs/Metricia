@@ -48,15 +48,15 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3.5">
+    <div className="flex flex-col gap-3.5 lg:h-full lg:min-h-0">
       {/* Search & Filter Header Card */}
-      <div className="surface-card flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-3xl p-3.5 sm:px-5">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="surface-card flex shrink-0 flex-col gap-2.5 rounded-3xl p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-5">
+        <div className="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
           {(
             [
-              { id: 'all', label: 'All Entries' },
-              { id: 'lifting', label: 'Lifting Sessions' },
-              { id: 'zone2', label: 'Zone 2 Cardio' },
+              { id: 'all', label: 'All Entries', shortLabel: 'All' },
+              { id: 'lifting', label: 'Lifting Sessions', shortLabel: 'Lifting' },
+              { id: 'zone2', label: 'Zone 2 Cardio', shortLabel: 'Zone 2' },
             ] as const
           ).map((f) => {
             const active = filter === f.id;
@@ -65,7 +65,7 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
                 key={f.id}
                 type="button"
                 onClick={() => setFilter(f.id)}
-                className="relative cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-colors"
+                className="relative cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1.5 text-center text-xs font-extrabold transition-colors sm:px-3.5"
                 style={{ color: active ? 'var(--cta-text)' : 'var(--muted)' }}
               >
                 {active && (
@@ -79,7 +79,8 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
                     }}
                   />
                 )}
-                <span className="relative z-10">{f.label}</span>
+                <span className="relative z-10 sm:hidden">{f.shortLabel}</span>
+                <span className="relative z-10 hidden sm:inline">{f.label}</span>
               </button>
             );
           })}
@@ -96,14 +97,14 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search date, session, lift..."
             className="metricia-input pl-9 text-xs"
-            style={{ minHeight: '38px', padding: '7px 12px 7px 34px', borderRadius: '999px' }}
+            style={{ minHeight: '40px', padding: '7px 12px 7px 34px', borderRadius: '999px' }}
           />
         </div>
       </div>
 
       {/* Entries List */}
       {filteredDesc.length === 0 ? (
-        <div className="surface-card rounded-3xl px-6 py-14 text-center">
+        <div className="surface-card rounded-3xl px-6 py-12 text-center sm:py-14">
           <p className="text-sm font-bold" style={{ color: 'var(--text-secondary)' }}>
             {logsAsc.length === 0 ? 'No daily logs saved yet' : 'No entries match your current filter'}
           </p>
@@ -114,7 +115,7 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
           </p>
         </div>
       ) : (
-        <div className="metricia-scroll flex-1 min-h-0 space-y-3 overflow-y-auto pr-1">
+        <div className="metricia-scroll space-y-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           <AnimatePresence initial={false}>
             {filteredDesc.map((entry) => {
               const dtInfo = profile.dayTypes[entry.dayType] ?? profile.dayTypes.mwf;
@@ -129,12 +130,12 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.98 }}
                   transition={{ duration: 0.2 }}
-                  className="surface-card space-y-3.5 rounded-3xl p-5 sm:p-6"
+                  className="surface-card space-y-3 rounded-3xl p-4 sm:space-y-3.5 sm:p-6"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2 sm:items-center">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
                       <span
-                        className="h-2.5 w-2.5 rounded-full"
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{
                           backgroundColor: 'var(--emerald)',
                           boxShadow: '0 0 8px var(--emerald-glow)',
@@ -151,7 +152,8 @@ export function HistoryTab({ logsAsc, profile, onEditDate, onDeleteDate }: Histo
                           border: '1px solid var(--emerald-border)',
                         }}
                       >
-                        {dtInfo.label}
+                        <span className="sm:hidden">{dtInfo.shortLabel}</span>
+                        <span className="hidden sm:inline">{dtInfo.label}</span>
                       </span>
                       <span
                         className="tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-semibold"

@@ -189,10 +189,11 @@ export function SidebarNav({
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around px-1.5 py-2 backdrop-blur-xl lg:hidden"
+        className="safe-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-center gap-1 px-2 pt-1.5 backdrop-blur-xl lg:hidden"
         style={{
-          backgroundColor: 'color-mix(in srgb, var(--bg-sidebar) 88%, transparent)',
-          borderTop: '1px solid var(--border)',
+          backgroundColor: 'color-mix(in srgb, var(--bg-sidebar) 94%, transparent)',
+          borderTop: '1px solid var(--border-strong)',
+          boxShadow: '0 -8px 24px -10px rgba(0, 0, 0, 0.35)',
         }}
       >
         {NAV_ITEMS.map((item) => {
@@ -203,31 +204,58 @@ export function SidebarNav({
               key={item.id}
               type="button"
               onClick={() => onSelectTab(item.id)}
-              className="relative flex flex-1 cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-[10.5px] font-bold"
+              className="relative flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10.5px] font-bold transition-colors"
               style={{ color: isActive ? 'var(--emerald-text)' : 'var(--muted)' }}
             >
-              <Icon className="h-4 w-4" />
-              <span>{item.label}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="metricia-mobile-nav-active"
+                  transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                  className="absolute inset-0 rounded-2xl"
+                  style={{
+                    backgroundColor: 'var(--emerald-soft)',
+                    border: '1px solid var(--emerald-border)',
+                  }}
+                />
+              )}
+              <Icon className="relative z-10 h-[18px] w-[18px] shrink-0" />
+              <span className="relative z-10 truncate">{item.label}</span>
             </button>
           );
         })}
+
         <button
           type="button"
           onClick={() => onSelectTab('advisor')}
-          className="relative flex flex-1 cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-[10.5px] font-extrabold"
-          style={{ color: isAdvisorActive ? 'var(--emerald-text)' : 'var(--emerald)' }}
+          className="relative flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10.5px] font-extrabold transition-colors"
+          style={{ color: isAdvisorActive ? 'var(--emerald-text)' : 'var(--text-secondary)' }}
         >
-          <Sparkles className="h-4 w-4" />
-          <span>Can I Eat?</span>
+          {isAdvisorActive && (
+            <motion.span
+              layoutId="metricia-mobile-nav-active"
+              transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+              className="absolute inset-0 rounded-2xl"
+              style={{
+                backgroundColor: 'var(--emerald-soft)',
+                border: '1px solid var(--emerald-border)',
+              }}
+            />
+          )}
+          <Sparkles
+            className="relative z-10 h-[18px] w-[18px] shrink-0"
+            style={{ color: 'var(--emerald)' }}
+          />
+          <span className="relative z-10 truncate">Can I Eat?</span>
         </button>
+
         <button
           type="button"
           onClick={onOpenSettings}
-          className="flex flex-1 cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-[10.5px] font-bold"
+          className="relative flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10.5px] font-bold transition-colors"
           style={{ color: 'var(--muted)' }}
         >
-          <Settings className="h-4 w-4" />
-          <span>Settings</span>
+          <Settings className="h-[18px] w-[18px] shrink-0" />
+          <span className="truncate">Settings</span>
         </button>
       </nav>
     </>

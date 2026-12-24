@@ -444,7 +444,7 @@ export function App() {
   }
 
   return (
-    <div className="relative flex min-h-screen overflow-x-clip lg:h-screen lg:overflow-hidden">
+    <div className="relative flex min-h-[100dvh] overflow-x-clip lg:h-screen lg:overflow-hidden">
       {/* Minimalist ambient background: soft emerald aurora + faint dot grid */}
       <div aria-hidden="true" className="metricia-bg pointer-events-none fixed inset-0 z-0" />
 
@@ -458,9 +458,9 @@ export function App() {
         totalLogsCount={logsAsc.length}
       />
 
-      {/* Main Single-Screen Command Center Workspace */}
-      <div className="relative z-10 flex flex-1 flex-col pb-20 lg:h-screen lg:overflow-hidden lg:pb-0">
-        <div className="mx-auto flex h-full w-full max-w-[1340px] flex-col px-4 pt-4 pb-4 sm:px-6 lg:px-8">
+      {/* Main Command Center Workspace (natural scroll on mobile, zero-scroll 100vh on desktop) */}
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col pb-24 lg:h-screen lg:overflow-hidden lg:pb-0">
+        <div className="mx-auto flex w-full max-w-[1340px] flex-1 flex-col px-3.5 pt-3.5 pb-4 sm:px-6 sm:pt-4 lg:h-full lg:min-h-0 lg:px-8">
           <HeaderBar
             theme={theme}
             onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
@@ -468,7 +468,7 @@ export function App() {
 
           <CompanionBanner tips={companionTips} contextKey={activeTab} />
 
-          <main className="flex-1 min-h-0">
+          <main className="flex-1 lg:min-h-0">
             <AnimatePresence mode="wait">
               {activeTab === 'today' && (
                 <motion.div
@@ -477,10 +477,10 @@ export function App() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="grid h-full min-h-0 grid-cols-1 gap-3.5 lg:grid-cols-12 lg:grid-rows-[minmax(0,1.12fr)_minmax(0,0.88fr)]"
+                  className="grid grid-cols-1 gap-3.5 lg:h-full lg:min-h-0 lg:grid-cols-12 lg:grid-rows-[minmax(0,1.12fr)_minmax(0,0.88fr)]"
                 >
                   {/* Top-Left: Today's Log 2x2 Hub + Inline Module Workspace */}
-                  <div className="min-h-0 lg:col-span-7">
+                  <div className="min-w-0 lg:col-span-7 lg:min-h-0">
                     <TodayLogTab
                       selectedDate={selectedDate}
                       onChangeDate={setSelectedDate}
@@ -496,17 +496,17 @@ export function App() {
                   </div>
 
                   {/* Top-Right: Your Fitness Summary Ring & Telemetry */}
-                  <div className="min-h-0 lg:col-span-5">
+                  <div className="min-w-0 lg:col-span-5 lg:min-h-0">
                     <FitnessSummaryCard logsAsc={logsAsc} logsMap={data.logs} />
                   </div>
 
                   {/* Bottom-Left: Progress Overview Spline Chart */}
-                  <div className="min-h-0 lg:col-span-7">
+                  <div className="min-w-0 lg:col-span-7 lg:min-h-0">
                     <ProgressOverviewCard logsAsc={logsAsc} startWeight={profile.startWeight} />
                   </div>
 
                   {/* Bottom-Right: Recent Activity Timeline */}
-                  <div className="min-h-0 lg:col-span-5">
+                  <div className="min-w-0 lg:col-span-5 lg:min-h-0">
                     <RecentActivityCard
                       logsAsc={logsAsc}
                       onViewAll={() => setActiveTab('history')}
@@ -523,7 +523,7 @@ export function App() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="h-full min-h-0"
+                  className="lg:h-full lg:min-h-0"
                 >
                   <ProgressTab
                     logsAsc={logsAsc}
@@ -548,7 +548,7 @@ export function App() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="h-full min-h-0"
+                  className="lg:h-full lg:min-h-0"
                 >
                   <HistoryTab
                     logsAsc={logsAsc}
@@ -566,7 +566,7 @@ export function App() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="h-full min-h-0"
+                  className="lg:h-full lg:min-h-0"
                 >
                   <FoodAdvisorTab
                     selectedDate={selectedDate}

@@ -17,7 +17,7 @@ export function Toast({ message }: ToastProps) {
           transition={{ type: 'spring', stiffness: 460, damping: 32 }}
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold shadow-2xl backdrop-blur-xl"
+          className="fixed inset-x-3.5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[60] flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-semibold shadow-2xl backdrop-blur-xl sm:inset-x-auto sm:right-5 sm:max-w-md sm:text-sm lg:bottom-5"
           style={{
             backgroundColor: 'var(--card)',
             border: '1px solid var(--emerald-border)',

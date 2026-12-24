@@ -64,12 +64,13 @@ function numOrNull(raw: string): number | null {
 const MODAL_TABS: Array<{
   id: Exclude<LogModuleView, 'overview'>;
   label: string;
+  shortLabel: string;
   icon: typeof CalendarCheck2;
 }> = [
-  { id: 'checkin', label: 'Quick Check-In', icon: CalendarCheck2 },
-  { id: 'nutrition', label: 'Nutrition', icon: Utensils },
-  { id: 'lifting', label: 'Lifting', icon: Dumbbell },
-  { id: 'cardio', label: 'Cardio', icon: HeartPulse },
+  { id: 'checkin', label: 'Quick Check-In', shortLabel: 'Check-In', icon: CalendarCheck2 },
+  { id: 'nutrition', label: 'Nutrition', shortLabel: 'Macros', icon: Utensils },
+  { id: 'lifting', label: 'Lifting', shortLabel: 'Lifting', icon: Dumbbell },
+  { id: 'cardio', label: 'Cardio', shortLabel: 'Cardio', icon: HeartPulse },
 ];
 
 export function TodayLogTab({
@@ -363,18 +364,18 @@ export function TodayLogTab({
           saveCurrentLog(false);
         }}
         noValidate
-        className="surface-card flex h-full min-h-0 flex-col justify-between rounded-3xl p-4 xl:p-5"
+        className="surface-card flex flex-col justify-between rounded-3xl p-4 lg:h-full lg:min-h-0 xl:p-5"
       >
-        <div className="flex shrink-0 flex-wrap items-start justify-between gap-2.5">
-          <div className="flex items-start gap-3">
+        <div className="flex shrink-0 items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
             <span
               className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
               style={{ backgroundColor: 'var(--emerald-soft)', color: 'var(--emerald)' }}
             >
               <CalendarDays className="h-4 w-4" />
             </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <h3 className="text-[15px] font-extrabold tracking-tight sm:text-base" style={{ color: 'var(--text)' }}>
                   Today&apos;s Log
                 </h3>
@@ -391,21 +392,21 @@ export function TodayLogTab({
                   </span>
                 )}
               </div>
-              <p className="text-[11.5px]" style={{ color: 'var(--muted)' }}>
+              <p className="mt-0.5 text-[11.5px] leading-snug" style={{ color: 'var(--muted)' }}>
                 Keep going! Log your daily activities and meals.
               </p>
             </div>
           </div>
 
           <div
-            className="flex items-center rounded-full p-0.5 text-xs font-bold"
+            className="flex shrink-0 items-center rounded-full p-0.5 text-xs font-bold"
             style={{ backgroundColor: 'var(--card-inner)', border: '1px solid var(--border)' }}
           >
             <button
               type="button"
               onClick={() => onChangeDate(shiftDateISO(selectedDate, -1))}
               aria-label="Previous day"
-              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:opacity-80"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full hover:opacity-80 sm:h-6 sm:w-6"
               style={{ color: 'var(--muted)' }}
             >
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -413,7 +414,7 @@ export function TodayLogTab({
             <button
               type="button"
               onClick={() => setActiveView('checkin')}
-              className="tabular-nums cursor-pointer px-2 text-[11px] font-bold"
+              className="tabular-nums cursor-pointer whitespace-nowrap px-2 text-[11px] font-bold"
               style={{ color: isToday ? 'var(--emerald-text)' : 'var(--text)' }}
             >
               {isToday ? `Today, ${formatShortDate(selectedDate)}` : formatShortDate(selectedDate)}
@@ -422,7 +423,7 @@ export function TodayLogTab({
               type="button"
               onClick={() => onChangeDate(shiftDateISO(selectedDate, 1))}
               aria-label="Next day"
-              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:opacity-80"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full hover:opacity-80 sm:h-6 sm:w-6"
               style={{ color: 'var(--muted)' }}
             >
               <ChevronRight className="h-3.5 w-3.5" />
@@ -430,7 +431,7 @@ export function TodayLogTab({
           </div>
         </div>
 
-        <div className="my-2.5 grid flex-1 min-h-0 grid-cols-1 gap-2.5 sm:grid-cols-2 sm:grid-rows-2">
+        <div className="my-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:grid-rows-2 lg:my-2.5 lg:flex-1 lg:min-h-0">
           {hubCards.map((card) => {
             const Icon = card.icon;
             return (
@@ -440,23 +441,23 @@ export function TodayLogTab({
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.988 }}
                 onClick={() => setActiveView(card.id)}
-                className="surface-subcard group flex h-full cursor-pointer items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 text-left"
+                className="surface-subcard group flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl px-3.5 py-3 text-left lg:h-full lg:py-2.5"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
                     style={{ color: 'var(--emerald)', filter: 'drop-shadow(0 3px 8px var(--emerald-glow))' }}
                   >
-                    <Icon className="h-7 w-7 stroke-[2.2]" />
+                    <Icon className="h-6 w-6 stroke-[2.2] sm:h-7 sm:w-7" />
                   </span>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span className="truncate text-[14px] font-extrabold tracking-tight" style={{ color: 'var(--text)' }}>
                         {card.title}
                       </span>
                       {card.badge && (
                         <span
-                          className="tabular-nums hidden shrink-0 rounded-full px-1.5 py-0.2 text-[10px] font-bold xl:inline-block"
+                          className="tabular-nums max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-bold sm:hidden xl:inline-block xl:px-1.5 xl:py-0.2"
                           style={{ backgroundColor: 'var(--emerald-soft)', color: 'var(--emerald-text)' }}
                         >
                           {card.badge}
@@ -487,7 +488,7 @@ export function TodayLogTab({
           type="submit"
           whileHover={{ y: -1, filter: 'brightness(1.04)' }}
           whileTap={{ scale: 0.99 }}
-          className="metricia-cta-btn shrink-0 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl py-2.5 text-sm font-extrabold tracking-tight xl:py-3"
+          className="metricia-cta-btn shrink-0 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl py-3 text-sm font-extrabold tracking-tight sm:py-2.5 xl:py-3"
         >
           <span
             className="flex h-5 w-5 items-center justify-center rounded-full"
@@ -514,33 +515,33 @@ export function TodayLogTab({
                 role="dialog"
                 aria-modal="true"
                 aria-label="Today's Log Editor"
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm sm:p-5"
+                className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-5"
               >
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.96, y: 14 }}
+                  initial={{ opacity: 0, scale: 0.98, y: 20 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.97, y: 10 }}
+                  exit={{ opacity: 0, scale: 0.98, y: 16 }}
                   transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-                  className="surface-card flex h-[640px] max-h-[86dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl shadow-2xl"
+                  className="surface-card flex h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl shadow-2xl sm:h-[640px] sm:max-h-[86dvh] sm:rounded-3xl"
                 >
                   <div
-                    className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-7"
+                    className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3 sm:gap-3 sm:px-7 sm:py-4"
                     style={{ borderColor: 'var(--border)' }}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                       <span
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10"
                         style={{ backgroundColor: 'var(--emerald-soft)', color: 'var(--emerald)' }}
                       >
-                        <CalendarDays className="h-5 w-5" />
+                        <CalendarDays className="h-4 w-4 sm:h-5 sm:w-5" />
                       </span>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-lg font-extrabold tracking-tight" style={{ color: 'var(--text)' }}>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                          <h2 className="text-base font-extrabold tracking-tight sm:text-lg" style={{ color: 'var(--text)' }}>
                             Today&apos;s Log
                           </h2>
                           <span
-                            className="rounded-full px-2.5 py-0.5 text-xs font-bold"
+                            className="rounded-full px-2 py-0.5 text-[10.5px] font-bold sm:px-2.5 sm:text-xs"
                             style={
                               existingLog
                                 ? {
@@ -555,28 +556,31 @@ export function TodayLogTab({
                                   }
                             }
                           >
-                            {existingLog ? '✓ Saved Log Loaded' : 'New Daily Entry'}
+                            <span className="sm:hidden">{existingLog ? '✓ Saved' : 'New'}</span>
+                            <span className="hidden sm:inline">
+                              {existingLog ? '✓ Saved Log Loaded' : 'New Daily Entry'}
+                            </span>
                           </span>
                         </div>
-                        <p className="text-xs font-medium" style={{ color: 'var(--muted)' }}>
-                          {formatFriendlyDate(selectedDate)} &bull; {activeTarget.label}
+                        <p className="truncate text-[11px] font-medium sm:text-xs" style={{ color: 'var(--muted)' }}>
+                          {formatFriendlyDate(selectedDate)} &bull; {activeTarget.shortLabel}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                       {!isToday && (
                         <button
                           type="button"
                           onClick={() => onChangeDate(todayLocalISO())}
-                          className="cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold"
+                          className="cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold sm:px-3 sm:py-1.5 sm:text-xs"
                           style={{
                             backgroundColor: 'var(--emerald-soft)',
                             color: 'var(--emerald-text)',
                             border: '1px solid var(--emerald-border)',
                           }}
                         >
-                          Jump to Today
+                          Today
                         </button>
                       )}
                       <button
@@ -592,7 +596,7 @@ export function TodayLogTab({
                   </div>
 
                   <div
-                    className="grid shrink-0 grid-cols-2 gap-2 border-b px-5 py-3 sm:grid-cols-4 sm:px-7"
+                    className="grid shrink-0 grid-cols-4 gap-1.5 border-b px-3 py-2 sm:gap-2 sm:px-7 sm:py-3"
                     style={{ backgroundColor: 'var(--card-subtle)', borderColor: 'var(--border)' }}
                   >
                     {MODAL_TABS.map((tab) => {
@@ -603,7 +607,7 @@ export function TodayLogTab({
                           key={tab.id}
                           type="button"
                           onClick={() => setActiveView(tab.id)}
-                          className="relative flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-extrabold sm:text-sm"
+                          className="relative flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-2 text-[11px] font-extrabold sm:flex-row sm:gap-2 sm:px-3.5 sm:py-2.5 sm:text-sm"
                           style={{ color: active ? 'var(--emerald-text)' : 'var(--text-secondary)' }}
                         >
                           {active && (
@@ -618,14 +622,15 @@ export function TodayLogTab({
                             />
                           )}
                           <Icon className="relative z-10 h-4 w-4 shrink-0" />
-                          <span className="relative z-10 truncate">{tab.label}</span>
+                          <span className="relative z-10 truncate sm:hidden">{tab.shortLabel}</span>
+                          <span className="relative z-10 hidden truncate sm:inline">{tab.label}</span>
                         </button>
                       );
                     })}
                   </div>
 
                   <div
-                    className="metricia-scroll flex-1 min-h-0 overflow-y-auto px-5 py-6 sm:px-7"
+                    className="metricia-scroll flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-7 sm:py-6"
                     style={{ scrollbarGutter: 'stable' }}
                   >
                     {activeView === 'checkin' && (
@@ -696,17 +701,17 @@ export function TodayLogTab({
                   </div>
 
                   <div
-                    className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t px-5 py-4 sm:px-7"
+                    className="safe-bottom-modal flex shrink-0 items-center justify-between gap-3 border-t px-4 pt-3 sm:px-7 sm:py-4"
                     style={{ backgroundColor: 'var(--card-subtle)', borderColor: 'var(--border)' }}
                   >
                     <span className="hidden text-xs sm:inline" style={{ color: 'var(--muted)' }}>
                       Switch tabs freely above — your entries stay ready until you save.
                     </span>
-                    <div className="ml-auto flex items-center gap-2.5">
+                    <div className="flex w-full items-center gap-2.5 sm:ml-auto sm:w-auto">
                       <button
                         type="button"
                         onClick={() => setActiveView('overview')}
-                        className="cursor-pointer rounded-2xl px-4 py-2.5 text-xs font-bold sm:text-sm"
+                        className="cursor-pointer rounded-2xl px-4 py-3 text-xs font-bold sm:py-2.5 sm:text-sm"
                         style={{
                           backgroundColor: 'var(--card-inner)',
                           color: 'var(--text-secondary)',
@@ -720,7 +725,7 @@ export function TodayLogTab({
                         whileHover={{ y: -1, filter: 'brightness(1.04)' }}
                         whileTap={{ scale: 0.985 }}
                         onClick={() => saveCurrentLog(true)}
-                        className="metricia-cta-btn flex cursor-pointer items-center gap-2 rounded-2xl px-6 py-2.5 text-xs font-extrabold tracking-tight sm:text-sm"
+                        className="metricia-cta-btn flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 py-3 text-xs font-extrabold tracking-tight sm:flex-initial sm:px-6 sm:py-2.5 sm:text-sm"
                       >
                         <span
                           className="flex h-5 w-5 items-center justify-center rounded-full"

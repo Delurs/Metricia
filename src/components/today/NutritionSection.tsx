@@ -47,22 +47,22 @@ export function NutritionSection({
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18 }}
-      className="space-y-5"
+      className="space-y-4 sm:space-y-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         <div>
           <h3 className="text-sm font-extrabold sm:text-base" style={{ color: 'var(--text)' }}>
             Daily Calories &amp; Macros
           </h3>
-          <p className="text-xs" style={{ color: 'var(--muted)' }}>
-            Matched to <strong>{activeTarget.label}</strong> ({activeTarget.kcal.toLocaleString()} kcal &bull;{' '}
+          <p className="text-xs leading-snug" style={{ color: 'var(--muted)' }}>
+            Matched to <strong>{activeTarget.shortLabel}</strong> ({activeTarget.kcal.toLocaleString()} kcal &bull;{' '}
             {protTarget}g P / {activeTarget.carbs}g C / {activeTarget.fat}g F)
           </p>
         </div>
 
         <label
           title="Import Cronometer Daily Nutrition or Servings CSV"
-          className="flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors"
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-colors sm:w-auto sm:py-2"
           style={{
             backgroundColor: 'var(--emerald-soft)',
             color: 'var(--emerald-text)',

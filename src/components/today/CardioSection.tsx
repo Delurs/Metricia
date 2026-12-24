@@ -47,10 +47,10 @@ export function CardioSection({
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18 }}
-      className="space-y-5"
+      className="space-y-4 sm:space-y-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5">
           {(['Air Walker', 'Rest'] as CardioMode[]).map((mode) => {
             const active = cardioMode === mode;
             return (
@@ -58,7 +58,7 @@ export function CardioSection({
                 key={mode}
                 type="button"
                 onClick={() => onChangeMode(mode)}
-                className="cursor-pointer rounded-xl px-4 py-2.5 text-xs font-extrabold transition-all sm:text-sm"
+                className="cursor-pointer rounded-xl px-4 py-2.5 text-center text-xs font-extrabold transition-all sm:text-sm"
                 style={
                   active
                     ? {
@@ -80,7 +80,7 @@ export function CardioSection({
         </div>
 
         <span
-          className="tabular-nums flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold"
+          className="tabular-nums flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold sm:justify-start"
           style={
             cardioMode === 'Rest' || avgHrNum === null
               ? {
@@ -117,10 +117,10 @@ export function CardioSection({
       </div>
 
       <div
-        className="grid grid-cols-2 gap-4 transition-opacity sm:grid-cols-4"
+        className="grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-4 sm:gap-4"
         style={{ opacity: cardioMode === 'Rest' ? 0.45 : 1 }}
       >
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <label htmlFor="cardioDurField" className="block text-xs font-bold sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
             Duration
           </label>
@@ -133,16 +133,16 @@ export function CardioSection({
               value={cardioDuration}
               onChange={(e) => onChangeDuration(e.target.value)}
               placeholder="35"
-              className="metricia-input tabular-nums pr-12"
+              className="metricia-input tabular-nums pr-11"
               style={{ minHeight: '48px' }}
             />
-            <span className="pointer-events-none absolute right-3.5 text-xs font-bold" style={{ color: 'var(--muted)' }}>
+            <span className="pointer-events-none absolute right-3 text-xs font-bold" style={{ color: 'var(--muted)' }}>
               min
             </span>
           </div>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <label htmlFor="cardioTimeField" className="block text-xs font-bold sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
             Time Finished
           </label>
@@ -156,7 +156,7 @@ export function CardioSection({
           />
         </div>
 
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <label htmlFor="avgHrField" className="block text-xs font-bold sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
             Average HR
           </label>
@@ -169,16 +169,16 @@ export function CardioSection({
               value={cardioAvgHr}
               onChange={(e) => onChangeAvgHr(e.target.value)}
               placeholder="128"
-              className="metricia-input tabular-nums pr-13"
+              className="metricia-input tabular-nums pr-12"
               style={{ minHeight: '48px' }}
             />
-            <span className="pointer-events-none absolute right-3.5 text-xs font-bold" style={{ color: 'var(--muted)' }}>
+            <span className="pointer-events-none absolute right-3 text-xs font-bold" style={{ color: 'var(--muted)' }}>
               BPM
             </span>
           </div>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <label htmlFor="maxHrField" className="block text-xs font-bold sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
             Max HR
           </label>
@@ -191,10 +191,10 @@ export function CardioSection({
               value={cardioMaxHr}
               onChange={(e) => onChangeMaxHr(e.target.value)}
               placeholder="142"
-              className="metricia-input tabular-nums pr-13"
+              className="metricia-input tabular-nums pr-12"
               style={{ minHeight: '48px' }}
             />
-            <span className="pointer-events-none absolute right-3.5 text-xs font-bold" style={{ color: 'var(--muted)' }}>
+            <span className="pointer-events-none absolute right-3 text-xs font-bold" style={{ color: 'var(--muted)' }}>
               BPM
             </span>
           </div>

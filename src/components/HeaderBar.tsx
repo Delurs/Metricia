@@ -23,16 +23,14 @@ export function HeaderBar({
   const isDark = theme === 'dark';
 
   return (
-    <header className="relative mb-3.5 shrink-0">
+    <header className="relative mb-2.5 shrink-0 sm:mb-3.5">
       {/* Mobile Top Brand Strip */}
-      <div className="mb-3 flex items-center justify-between lg:hidden">
-        <div className="flex items-center gap-2.5">
-          <BrandLogo size={36} />
-          <div>
-            <span className="text-lg font-extrabold tracking-tight" style={{ color: '#138662' }}>
-              Metricia
-            </span>
-          </div>
+      <div className="mb-2 flex items-center justify-between lg:hidden">
+        <div className="flex items-center gap-2">
+          <BrandLogo size={34} />
+          <span className="text-base font-extrabold tracking-tight" style={{ color: '#138662' }}>
+            Metricia
+          </span>
         </div>
 
         <ThemePillSwitch isDark={isDark} onToggle={onToggleTheme} />
@@ -42,7 +40,7 @@ export function HeaderBar({
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2
-            className="text-2xl font-extrabold tracking-tight sm:text-[28px] sm:leading-tight"
+            className="text-xl font-extrabold tracking-tight sm:text-[28px] sm:leading-tight"
             style={{ color: 'var(--text)' }}
           >
             {greeting}

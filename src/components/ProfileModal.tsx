@@ -120,21 +120,21 @@ export function ProfileModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="metricia-profile-title"
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/65 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            initial={{ opacity: 0, scale: 0.98, y: 18 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 10 }}
+            exit={{ opacity: 0, scale: 0.98, y: 14 }}
             transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-            className="surface-card metricia-scroll max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl p-6 shadow-2xl"
+            className="surface-card metricia-scroll safe-bottom-modal max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl p-4 shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl sm:p-6"
           >
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <h2 id="metricia-profile-title" className="text-lg font-extrabold tracking-tight">
+            <div className="mb-4 flex items-start justify-between gap-3 sm:items-center">
+              <div className="min-w-0">
+                <h2 id="metricia-profile-title" className="text-base font-extrabold tracking-tight sm:text-lg">
                   Profile &amp; Plan Settings
                 </h2>
-                <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                <p className="mt-0.5 text-xs leading-snug" style={{ color: 'var(--muted)' }}>
                   Customize personal telemetry, training split, macro targets, and free AI food lookup
                 </p>
               </div>
@@ -142,7 +142,7 @@ export function ProfileModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="surface-inset flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl"
+                className="surface-inset flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl"
                 style={{ color: 'var(--muted)' }}
               >
                 <X className="h-4 w-4" />
@@ -186,8 +186,8 @@ export function ProfileModal({
                   <code>localStorage</code>.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative flex w-full max-w-sm items-center">
+                <div className="flex items-center gap-2">
+                  <div className="relative flex min-w-0 flex-1 items-center sm:max-w-sm">
                     <KeyRound
                       className="pointer-events-none absolute left-3 h-3.5 w-3.5"
                       style={{ color: 'var(--muted)' }}
@@ -200,10 +200,10 @@ export function ProfileModal({
                       autoComplete="off"
                       spellCheck={false}
                       className="metricia-input font-mono-num pl-8 pr-3 text-[11px]"
-                      style={{ minHeight: '38px' }}
+                      style={{ minHeight: '40px' }}
                     />
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1">
                     {keyDraft && (
                       <button
                         type="button"
@@ -387,29 +387,29 @@ export function ProfileModal({
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
                 <button
                   type="button"
                   onClick={handleResetDefaults}
-                  className="flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
+                  className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold sm:w-auto sm:py-2"
                   style={{ backgroundColor: 'var(--pill)', color: 'var(--muted)' }}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Reset Defaults</span>
                 </button>
 
-                <div className="flex items-center gap-2">
+                <div className="flex w-full items-center gap-2 sm:w-auto">
                   <button
                     type="button"
                     onClick={onClose}
-                    className="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold"
+                    className="cursor-pointer rounded-xl px-4 py-2.5 text-xs font-bold sm:py-2"
                     style={{ backgroundColor: 'var(--pill)', color: 'var(--text-secondary)' }}
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="metricia-cta-btn flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold"
+                    className="metricia-cta-btn flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold sm:flex-initial sm:py-2"
                   >
                     <Save className="h-3.5 w-3.5" />
                     <span>Save Settings</span>

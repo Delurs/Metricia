@@ -39,10 +39,10 @@ export function CheckInSection({
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18 }}
-      className="space-y-5"
+      className="space-y-4 sm:space-y-5"
     >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
+        <div className="min-w-0 space-y-1.5">
           <label
             htmlFor="logDateInput"
             className="block text-xs font-bold sm:text-sm"
@@ -50,7 +50,7 @@ export function CheckInSection({
           >
             Log Date
           </label>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={() => onChangeDate(shiftDateISO(selectedDate, -1))}
@@ -65,7 +65,7 @@ export function CheckInSection({
               type="date"
               value={selectedDate}
               onChange={(e) => e.target.value && onChangeDate(e.target.value)}
-              className="metricia-input tabular-nums"
+              className="metricia-input tabular-nums min-w-0 flex-1"
               style={{ minHeight: '48px', fontSize: '0.96rem' }}
             />
             <button
@@ -80,23 +80,23 @@ export function CheckInSection({
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-1">
             <label
               htmlFor="morningWeightInput"
               className="text-xs font-bold sm:text-sm"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Morning Weight (Empty Stomach)
+              Morning Weight <span className="font-medium opacity-75">(Empty Stomach)</span>
             </label>
             <span
-              className="tabular-nums text-xs font-bold"
+              className="tabular-nums text-[11px] font-bold sm:text-xs"
               style={{
                 color: mwDelta !== null && mwDelta <= 0 ? 'var(--emerald-text)' : 'var(--muted)',
               }}
             >
               {mwDelta !== null
-                ? `${mwDelta > 0 ? '+' : ''}${mwDelta.toFixed(1)} kg vs ${profile.startWeight.toFixed(1)} kg`
+                ? `${mwDelta > 0 ? '+' : ''}${mwDelta.toFixed(1)} kg vs ${profile.startWeight.toFixed(1)}`
                 : `Start: ${profile.startWeight.toFixed(1)} kg`}
             </span>
           </div>
@@ -132,7 +132,7 @@ export function CheckInSection({
             Sets today&apos;s calorie &amp; macro targets
           </span>
         </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3 md:gap-3">
           {(['mwf', 'tthu', 'wknd'] as DayTypeId[]).map((dtId) => {
             const dt = profile.dayTypes[dtId];
             const active = dayType === dtId;
@@ -141,7 +141,7 @@ export function CheckInSection({
                 key={dtId}
                 type="button"
                 onClick={() => onSelectDayType(dtId)}
-                className="flex cursor-pointer flex-col items-start rounded-2xl p-4 text-left transition-all"
+                className="flex cursor-pointer flex-col items-start rounded-2xl p-3.5 text-left transition-all sm:p-4"
                 style={{
                   backgroundColor: active ? 'var(--emerald-soft)' : 'var(--card-inner)',
                   border: active ? '1.5px solid var(--emerald)' : '1px solid var(--border)',

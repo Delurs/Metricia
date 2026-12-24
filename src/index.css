@@ -131,7 +131,17 @@
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
     transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
   }
 }
 
@@ -328,6 +338,8 @@ input[type='range'].metricia-slider::-moz-range-thumb {
 
 .metricia-input {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 44px;
   border-radius: 12px;
   background-color: var(--input);
@@ -337,6 +349,39 @@ input[type='range'].metricia-slider::-moz-range-thumb {
   font-size: 0.94rem;
   font-weight: 600;
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+input[type='date'].metricia-input,
+input[type='time'].metricia-input {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Prevent iOS Safari viewport auto-zoom when focusing form fields on mobile */
+@media (max-width: 639px) {
+  input.metricia-input,
+  select.metricia-input,
+  textarea.metricia-input {
+    font-size: 16px !important;
+  }
+
+  input[type='range'].metricia-slider::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  input[type='range'].metricia-slider::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.safe-bottom-nav {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.safe-bottom-modal {
+  padding-bottom: max(0.85rem, env(safe-area-inset-bottom));
 }
 
 .metricia-input::placeholder {
