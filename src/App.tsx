@@ -29,6 +29,7 @@ import {
   savePersistedData,
   saveProfile,
   saveTheme,
+  sanitizePersistedPayload,
 } from './lib/storage';
 import {
   deleteCloudCustomFood,
@@ -419,6 +420,10 @@ export function App() {
   }
 
   function handleCronometerCsvFile(file: File) {
+    if (file.size > 5 * 1024 * 1024) {
+      notify('CSV file is too large (max 5 MB)');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
@@ -435,27 +440,34 @@ export function App() {
   }
 
   function handleImportJsonFile(file: File) {
+    if (file.size > 5 * 1024 * 1024) {
+      notify('JSON backup file is too large (max 5 MB)');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result ?? '')) as {
-          profile?: Partial<UserProfile>;
-          logs?: Record<string, DailyLog>;
-          checkins?: WaistCheckIn[];
-        };
-        if (!parsed || typeof parsed.logs !== 'object') {
+        const rawParsed = JSON.parse(String(reader.result ?? '')) as unknown;
+        const cleanData = sanitizePersistedPayload(rawParsed);
+        if (!cleanData || !rawParsed || typeof rawParsed !== 'object' || !('logs' in rawParsed)) {
           notify('Invalid Metricia JSON backup file');
           return;
         }
+
+        const checkinByDate = new Map<string, WaistCheckIn>();
+        for (const c of data.checkins) checkinByDate.set(c.date, c);
+        for (const c of cleanData.checkins) checkinByDate.set(c.date, c);
+
         const nextData: PersistedData = {
-          logs: { ...data.logs, ...parsed.logs },
-          checkins: Array.isArray(parsed.checkins) ? parsed.checkins : data.checkins,
+          logs: { ...data.logs, ...cleanData.logs },
+          checkins: Array.from(checkinByDate.values()).sort((a, b) => a.date.localeCompare(b.date)),
         };
         setData(nextData);
         savePersistedData(nextData);
 
-        if (parsed.profile) {
-          const mergedProf = mergeWithDefaultProfile(parsed.profile);
+        const rawProfile = (rawParsed as { profile?: unknown }).profile;
+        if (rawProfile && typeof rawProfile === 'object' && !Array.isArray(rawProfile)) {
+          const mergedProf = mergeWithDefaultProfile(rawProfile as Partial<UserProfile>);
           setProfile(mergedProf);
           saveProfile(mergedProf);
         }

@@ -3,22 +3,22 @@
 
 create table if not exists public.metricia_profiles (
   user_id uuid primary key references auth.users (id) on delete cascade,
-  payload jsonb not null,
+  payload jsonb not null check (pg_column_size(payload) < 32768),
   updated_at timestamptz not null default now()
 );
 
 create table if not exists public.metricia_logs (
   user_id uuid not null references auth.users (id) on delete cascade,
-  date text not null,
-  payload jsonb not null,
+  date text not null check (date ~ '^\d{4}-\d{2}-\d{2}$'),
+  payload jsonb not null check (pg_column_size(payload) < 65536),
   updated_at timestamptz not null default now(),
   primary key (user_id, date)
 );
 
 create table if not exists public.metricia_checkins (
   user_id uuid not null references auth.users (id) on delete cascade,
-  date text not null,
-  waist_cm double precision not null,
+  date text not null check (date ~ '^\d{4}-\d{2}-\d{2}$'),
+  waist_cm double precision not null check (waist_cm >= 30 and waist_cm <= 250),
   photos_taken boolean not null default false,
   updated_at timestamptz not null default now(),
   primary key (user_id, date)
@@ -26,8 +26,8 @@ create table if not exists public.metricia_checkins (
 
 create table if not exists public.metricia_custom_foods (
   user_id uuid not null references auth.users (id) on delete cascade,
-  name text not null,
-  payload jsonb not null,
+  name text not null check (char_length(name) between 1 and 160),
+  payload jsonb not null check (pg_column_size(payload) < 16384),
   updated_at timestamptz not null default now(),
   primary key (user_id, name)
 );

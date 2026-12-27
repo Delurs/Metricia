@@ -77,13 +77,26 @@ export function filterSeriesByRange(series: WeightSeriesPoint[], range: ChartRan
   return series.filter((pt) => parseLocalISO(pt.date).getTime() >= cutoff);
 }
 
+function downsampleSeries(points: WeightSeriesPoint[], maxPoints: number): WeightSeriesPoint[] {
+  if (points.length <= maxPoints) return points;
+  const sampled: WeightSeriesPoint[] = [];
+  const lastIdx = points.length - 1;
+  for (let i = 0; i < maxPoints - 1; i++) {
+    const idx = Math.round((i * lastIdx) / (maxPoints - 1));
+    sampled.push(points[idx]);
+  }
+  sampled.push(points[lastIdx]);
+  return sampled;
+}
+
 export function WeightTrendChart({
-  series,
+  series: rawSeries,
   startWeight,
   compact = false,
   showRawPoints = true,
   showStartBaseline = true,
 }: WeightTrendChartProps) {
+  const series = downsampleSeries(rawSeries, compact ? 60 : 120);
   const uid = useId().replace(/:/g, '');
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 

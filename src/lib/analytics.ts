@@ -129,23 +129,35 @@ export function computeWeightSeries(logsAsc: DailyLog[]): WeightSeriesPoint[] {
     (l): l is DailyLog & { morningWeight: number } =>
       typeof l.morningWeight === 'number' && !Number.isNaN(l.morningWeight),
   );
+  if (weighIns.length === 0) return [];
 
-  const sevenDaysMs = 6 * 24 * 60 * 60 * 1000;
-  return weighIns.map((item) => {
-    const itemTime = parseLocalISO(item.date).getTime();
-    const windowItems = weighIns.filter((w) => {
-      const t = parseLocalISO(w.date).getTime();
-      return t <= itemTime && t >= itemTime - sevenDaysMs;
-    });
-    const avg = windowItems.reduce((sum, w) => sum + w.morningWeight, 0) / windowItems.length;
-    return {
+  const sevenDaysMs = 6 * DAY_MS;
+  const times = weighIns.map((item) => parseLocalISO(item.date).getTime());
+  const result: WeightSeriesPoint[] = new Array(weighIns.length);
+
+  let left = 0;
+  let windowSum = 0;
+  for (let right = 0; right < weighIns.length; right++) {
+    const item = weighIns[right];
+    const cutoff = times[right] - sevenDaysMs;
+    windowSum += item.morningWeight;
+
+    while (left < right && times[left] < cutoff) {
+      windowSum -= weighIns[left].morningWeight;
+      left++;
+    }
+
+    const avg = windowSum / (right - left + 1);
+    result[right] = {
       date: item.date,
       weight: item.morningWeight,
       rollingAvg: Number(avg.toFixed(2)),
       calories: item.calories,
       session: item.session,
     };
-  });
+  }
+
+  return result;
 }
 
 export function computeWoWTrend(logsAsc: DailyLog[], _profile: UserProfile): WoWTrendSummary {

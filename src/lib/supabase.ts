@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { loadSupabaseConfig, mergeWithDefaultProfile } from './storage';
+import { loadSupabaseConfig, mergeWithDefaultProfile, sanitizeDailyLog } from './storage';
 import type { DailyLog, FoodItem, PersistedData, UserProfile, WaistCheckIn } from '../types/metricia';
 
 let cachedClient: SupabaseClient | null = null;
@@ -104,13 +104,15 @@ export async function syncWithCloud(
   let pulledCount = 0;
 
   for (const row of logsRes.data ?? []) {
-    const payload = row.payload as DailyLog;
-    const remoteUpdated = String(row.updated_at || payload?.updatedAt || '');
-    remoteLogsByDate.set(row.date, { payload, updatedAt: remoteUpdated });
+    if (!row.payload || typeof row.payload !== 'object' || Array.isArray(row.payload)) continue;
+    const payload = sanitizeDailyLog(row.payload as Record<string, unknown>, row.date);
+    if (!payload) continue;
+    const remoteUpdated = String(row.updated_at || payload.updatedAt || '');
+    remoteLogsByDate.set(payload.date, { payload, updatedAt: remoteUpdated });
 
-    const local = mergedLogs[row.date];
+    const local = mergedLogs[payload.date];
     if (!local || toTimestamp(remoteUpdated) > toTimestamp(local.updatedAt)) {
-      mergedLogs[row.date] = { ...payload, date: row.date, updatedAt: remoteUpdated || new Date().toISOString() };
+      mergedLogs[payload.date] = { ...payload, updatedAt: remoteUpdated || new Date().toISOString() };
       pulledCount++;
     }
   }

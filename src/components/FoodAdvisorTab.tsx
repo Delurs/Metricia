@@ -310,7 +310,7 @@ export function FoodAdvisorTab({
                   <a
                     href="https://aistudio.google.com/apikey"
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="flex items-center gap-1 font-bold hover:underline"
                     style={{ color: 'var(--emerald-text)' }}
                   >

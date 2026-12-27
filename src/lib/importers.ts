@@ -264,8 +264,13 @@ export function exportLogsToCsv(logsAsc: DailyLog[], profile: UserProfile): void
 
   const csvEscape = (val: unknown): string => {
     if (val === null || val === undefined) return '';
-    const s = String(val);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    if (typeof val === 'number') return Number.isFinite(val) ? String(val) : '';
+    let s = String(val);
+    // Prevent CSV / spreadsheet formula injection (=, +, -, @, tab, CR) on text fields
+    if (/^[=+\-@\t\r]/.test(s)) {
+      s = `'${s}`;
+    }
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
 
   const lines = [headers.join(',')];

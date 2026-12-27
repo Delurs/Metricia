@@ -86,15 +86,24 @@ export function saveProfile(profile: UserProfile): void {
   safeSet(PROFILE_KEY, JSON.stringify(profile));
 }
 
-function normalizeLegacyLog(raw: Record<string, unknown>): DailyLog | null {
-  const date = typeof raw.date === 'string' ? raw.date : null;
-  if (!date) return null;
-  const session =
+const SAFE_ISO_DATE_RX = /^\d{4}-\d{2}-\d{2}$/;
+const UNSAFE_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function clampString(val: unknown, maxLen = 200): string {
+  return typeof val === 'string' ? val.slice(0, maxLen) : '';
+}
+
+export function sanitizeDailyLog(raw: Record<string, unknown>, fallbackDate?: string): DailyLog | null {
+  const candidateDate = typeof raw.date === 'string' ? raw.date.trim() : (fallbackDate ?? '').trim();
+  if (!SAFE_ISO_DATE_RX.test(candidateDate) || UNSAFE_OBJECT_KEYS.has(candidateDate)) return null;
+
+  const rawSession =
     typeof raw.session === 'string'
       ? raw.session
       : typeof raw.split === 'string'
         ? raw.split
         : 'Rest Day';
+  const session = clampString(rawSession, 60) || 'Rest Day';
   const splitProgram =
     raw.splitProgram === 'arnold' || ['Chest/Back', 'Shoulders/Arms', 'Legs'].includes(session)
       ? 'arnold'
@@ -106,72 +115,115 @@ function normalizeLegacyLog(raw: Record<string, unknown>): DailyLog | null {
       : null;
   const supplements = rawSupps
     ? {
-        creatineGrams: typeof rawSupps.creatineGrams === 'number' ? Math.max(0, rawSupps.creatineGrams) : 0,
+        creatineGrams:
+          typeof rawSupps.creatineGrams === 'number' && Number.isFinite(rawSupps.creatineGrams)
+            ? Math.min(50, Math.max(0, rawSupps.creatineGrams))
+            : 0,
         fishOilSoftgels:
-          typeof rawSupps.fishOilSoftgels === 'number' ? Math.max(0, Math.round(rawSupps.fishOilSoftgels)) : 0,
+          typeof rawSupps.fishOilSoftgels === 'number' && Number.isFinite(rawSupps.fishOilSoftgels)
+            ? Math.min(20, Math.max(0, Math.round(rawSupps.fishOilSoftgels)))
+            : 0,
       }
     : undefined;
 
+  const safeNum = (v: unknown, min: number, max: number): number | null =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : null;
+
+  const exercises = Array.isArray(raw.exercises)
+    ? raw.exercises
+        .slice(0, 40)
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+        .map((item) => ({
+          name: clampString(item.name, 120),
+          weight:
+            typeof item.weight === 'number' && Number.isFinite(item.weight)
+              ? item.weight
+              : clampString(item.weight, 80),
+          weightUnit: (item.weightUnit === 'lbs' ? 'lbs' : 'kg') as 'kg' | 'lbs',
+          reps: clampString(item.reps, 80),
+        }))
+    : [];
+
   return {
-    date,
+    date: candidateDate,
     dayType: raw.dayType === 'tthu' || raw.dayType === 'wknd' ? raw.dayType : 'mwf',
-    targetKcal: typeof raw.targetKcal === 'number' ? raw.targetKcal : 1600,
-    targetProtein: typeof raw.targetProtein === 'number' ? raw.targetProtein : 145,
-    morningWeight: typeof raw.morningWeight === 'number' ? raw.morningWeight : null,
-    sleepHours: typeof raw.sleepHours === 'number' ? raw.sleepHours : 7.5,
-    energyLevel: typeof raw.energyLevel === 'number' ? raw.energyLevel : 7,
-    calories: typeof raw.calories === 'number' ? raw.calories : null,
-    protein: typeof raw.protein === 'number' ? raw.protein : null,
-    carbs: typeof raw.carbs === 'number' ? raw.carbs : null,
-    fat: typeof raw.fat === 'number' ? raw.fat : null,
+    targetKcal: safeNum(raw.targetKcal, 500, 15000) ?? 1600,
+    targetProtein: safeNum(raw.targetProtein, 20, 600) ?? 145,
+    morningWeight: safeNum(raw.morningWeight, 20, 400),
+    sleepHours: safeNum(raw.sleepHours, 0, 24) ?? 7.5,
+    energyLevel: safeNum(raw.energyLevel, 1, 10) ?? 7,
+    calories: safeNum(raw.calories, 0, 25000),
+    protein: safeNum(raw.protein, 0, 1000),
+    carbs: safeNum(raw.carbs, 0, 2500),
+    fat: safeNum(raw.fat, 0, 1000),
     supplements,
     splitProgram,
     session,
-    exercises: Array.isArray(raw.exercises)
-      ? (raw.exercises as Array<{ name: string; weight: number | ''; reps: string }>)
-      : [],
+    exercises,
     feel:
       raw.feel === 'Strong' || raw.feel === 'Normal' || raw.feel === 'Fatigued' || raw.feel === 'Rest'
         ? raw.feel
         : 'Normal',
     cardioMode: raw.cardioMode === 'Rest' ? 'Rest' : 'Air Walker',
-    cardioDuration: typeof raw.cardioDuration === 'number' ? raw.cardioDuration : null,
-    cardioTimeFinished: typeof raw.cardioTimeFinished === 'string' ? raw.cardioTimeFinished : '',
-    cardioAvgHr: typeof raw.cardioAvgHr === 'number' ? raw.cardioAvgHr : null,
-    cardioMaxHr: typeof raw.cardioMaxHr === 'number' ? raw.cardioMaxHr : null,
+    cardioDuration: safeNum(raw.cardioDuration, 0, 600),
+    cardioTimeFinished: clampString(raw.cardioTimeFinished, 20),
+    cardioAvgHr: safeNum(raw.cardioAvgHr, 30, 240),
+    cardioMaxHr: safeNum(raw.cardioMaxHr, 30, 250),
     inZone2: typeof raw.inZone2 === 'boolean' ? raw.inZone2 : null,
-    watchKcal: typeof raw.watchKcal === 'number' ? raw.watchKcal : null,
-    dailySteps: typeof raw.dailySteps === 'number' ? raw.dailySteps : null,
-    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
+    watchKcal: safeNum(raw.watchKcal, 0, 10000),
+    dailySteps: safeNum(raw.dailySteps, 0, 200000),
+    updatedAt: clampString(raw.updatedAt, 40) || new Date().toISOString(),
   };
+}
+
+export function sanitizePersistedPayload(raw: unknown): PersistedData | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as { logs?: unknown; checkins?: unknown };
+  if (obj.logs !== undefined && (!obj.logs || typeof obj.logs !== 'object' || Array.isArray(obj.logs))) {
+    return null;
+  }
+
+  const logs: Record<string, DailyLog> = Object.create(null) as Record<string, DailyLog>;
+  if (obj.logs && typeof obj.logs === 'object') {
+    const entries = Object.entries(obj.logs as Record<string, unknown>).slice(0, 5000);
+    for (const [k, v] of entries) {
+      if (UNSAFE_OBJECT_KEYS.has(k)) continue;
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        const norm = sanitizeDailyLog(v as Record<string, unknown>, k);
+        if (norm) logs[norm.date] = norm;
+      }
+    }
+  }
+
+  const checkins = Array.isArray(obj.checkins)
+    ? obj.checkins
+        .slice(0, 1000)
+        .filter(
+          (c): c is { date: string; waistCm: number; photosTaken?: boolean } =>
+            Boolean(
+              c &&
+                typeof c === 'object' &&
+                typeof (c as { date?: unknown }).date === 'string' &&
+                SAFE_ISO_DATE_RX.test((c as { date: string }).date) &&
+                typeof (c as { waistCm?: unknown }).waistCm === 'number' &&
+                Number.isFinite((c as { waistCm: number }).waistCm),
+            ),
+        )
+        .map((c) => ({
+          date: c.date,
+          waistCm: Math.min(250, Math.max(30, Number(c.waistCm))),
+          photosTaken: Boolean(c.photosTaken),
+        }))
+    : [];
+
+  return { logs: { ...logs }, checkins };
 }
 
 export function loadPersistedData(): PersistedData {
   const raw = safeGet(DATA_KEY) ?? safeGet(LEGACY_DATA_KEY);
   if (!raw) return { logs: {}, checkins: [] };
   try {
-    const parsed = JSON.parse(raw) as { logs?: Record<string, Record<string, unknown>>; checkins?: unknown[] };
-    const logs: Record<string, DailyLog> = {};
-    if (parsed.logs && typeof parsed.logs === 'object') {
-      for (const [k, v] of Object.entries(parsed.logs)) {
-        if (v && typeof v === 'object') {
-          const norm = normalizeLegacyLog({ ...v, date: (v as { date?: string }).date ?? k });
-          if (norm) logs[norm.date] = norm;
-        }
-      }
-    }
-    const checkins = Array.isArray(parsed.checkins)
-      ? parsed.checkins
-          .filter((c): c is { date: string; waistCm: number; photosTaken?: boolean } =>
-            Boolean(c && typeof c === 'object' && 'date' in c && 'waistCm' in c),
-          )
-          .map((c) => ({
-            date: String(c.date),
-            waistCm: Number(c.waistCm),
-            photosTaken: Boolean(c.photosTaken),
-          }))
-      : [];
-    return { logs, checkins };
+    return sanitizePersistedPayload(JSON.parse(raw)) ?? { logs: {}, checkins: [] };
   } catch {
     return { logs: {}, checkins: [] };
   }
