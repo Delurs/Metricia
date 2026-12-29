@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CompanionBanner } from './components/CompanionBanner';
 import { FitnessSummaryCard } from './components/FitnessSummaryCard';
-import { FoodAdvisorTab } from './components/FoodAdvisorTab';
 import { HeaderBar } from './components/HeaderBar';
 import { HistoryTab } from './components/HistoryTab';
 import { ProfileModal } from './components/ProfileModal';
@@ -12,31 +11,24 @@ import { RecentActivityCard } from './components/RecentActivityCard';
 import { SidebarNav } from './components/SidebarNav';
 import { Toast } from './components/Toast';
 import { TodayLogTab, type LogModuleView } from './components/TodayLogTab';
-import { SPLIT_PROGRAMS } from './constants/defaults';
 import { getLatestLoggedWeight, getSortedLogsAsc } from './lib/analytics';
 import { buildCompanionTips } from './lib/companion';
-import { formatShortDate, inferDayTypeFromDate, todayLocalISO } from './lib/dates';
+import { formatShortDate, todayLocalISO } from './lib/dates';
 import { exportFullBackupJson, exportLogsToCsv, importCronometerCsv } from './lib/importers';
 import {
-  loadCustomFoods,
-  loadGeminiApiKey,
   loadPersistedData,
   loadProfile,
   loadTheme,
   mergeWithDefaultProfile,
-  saveCustomFoods,
-  saveGeminiApiKey,
   savePersistedData,
   saveProfile,
   saveTheme,
   sanitizePersistedPayload,
 } from './lib/storage';
 import {
-  deleteCloudCustomFood,
   deleteCloudDailyLog,
   deleteCloudWaistCheckIn,
   getSupabaseClient,
-  pushCloudCustomFood,
   pushCloudDailyLog,
   pushCloudProfile,
   pushCloudWaistCheckIn,
@@ -44,7 +36,6 @@ import {
 } from './lib/supabase';
 import type {
   DailyLog,
-  FoodItem,
   PersistedData,
   SplitProgramId,
   TabId,
@@ -57,8 +48,6 @@ export function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
   const [profile, setProfile] = useState<UserProfile>(() => loadProfile());
   const [data, setData] = useState<PersistedData>(() => loadPersistedData());
-  const [geminiApiKey, setGeminiApiKey] = useState<string>(() => loadGeminiApiKey());
-  const [customFoods, setCustomFoods] = useState<FoodItem[]>(() => loadCustomFoods());
 
   const [cloudUserId, setCloudUserId] = useState<string | null>(null);
   const [cloudEmail, setCloudEmail] = useState<string | null>(null);
@@ -68,10 +57,8 @@ export function App() {
 
   const dataRef = useRef(data);
   const profileRef = useRef(profile);
-  const customFoodsRef = useRef(customFoods);
   dataRef.current = data;
   profileRef.current = profile;
-  customFoodsRef.current = customFoods;
 
   const [activeTab, setActiveTab] = useState<TabId>('today');
   const [selectedDate, setSelectedDate] = useState<string>(() => todayLocalISO());
@@ -99,14 +86,11 @@ export function App() {
           userId,
           dataRef.current,
           profileRef.current,
-          customFoodsRef.current,
         );
         setData(merged.data);
         savePersistedData(merged.data);
         setProfile(merged.profile);
         saveProfile(merged.profile);
-        setCustomFoods(merged.customFoods);
-        saveCustomFoods(merged.customFoods);
 
         const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         setLastSyncedLabel(`Synced ${timeStr}`);
@@ -179,7 +163,7 @@ export function App() {
     }
   }, [theme]);
 
-  // Keyboard shortcuts: Alt+1..4 for instant tab switching
+  // Keyboard shortcuts: Alt+1..3 for instant tab switching
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!e.altKey) return;
@@ -192,9 +176,6 @@ export function App() {
       } else if (e.key === '3') {
         e.preventDefault();
         setActiveTab('history');
-      } else if (e.key === '4') {
-        e.preventDefault();
-        setActiveTab('advisor');
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -235,98 +216,6 @@ export function App() {
     notify(`Saved log for ${formatShortDate(log.date)} ✓`);
   }
 
-  function handleAddFoodMacros(
-    dateISO: string,
-    added: {
-      kcal: number;
-      p: number;
-      c: number;
-      f: number;
-      creatineGrams?: number;
-      fishOilSoftgels?: number;
-    },
-    foodName: string,
-  ) {
-    const existing = data.logs[dateISO];
-    const inferredDt = inferDayTypeFromDate(dateISO);
-    const dtTarget = profile.dayTypes[existing?.dayType ?? inferredDt] ?? profile.dayTypes.mwf;
-    const defaultSess = inferredDt === 'mwf' ? 'Rest Day' : SPLIT_PROGRAMS[profile.splitProgram].sessions[1];
-
-    const prevSupps = existing?.supplements ?? { creatineGrams: 0, fishOilSoftgels: 0 };
-    const nextSupps = {
-      creatineGrams: added.creatineGrams
-        ? Math.max(prevSupps.creatineGrams, added.creatineGrams)
-        : prevSupps.creatineGrams,
-      fishOilSoftgels: added.fishOilSoftgels
-        ? prevSupps.fishOilSoftgels + added.fishOilSoftgels
-        : prevSupps.fishOilSoftgels,
-    };
-
-    const nextCalories =
-      existing?.calories !== null && existing?.calories !== undefined
-        ? existing.calories + added.kcal
-        : added.kcal > 0
-          ? added.kcal
-          : null;
-
-    const updatedLog: DailyLog = existing
-      ? {
-          ...existing,
-          calories: nextCalories,
-          protein:
-            existing.protein !== null || added.p > 0 ? (existing.protein ?? 0) + added.p : null,
-          carbs: existing.carbs !== null || added.c > 0 ? (existing.carbs ?? 0) + added.c : null,
-          fat: existing.fat !== null || added.f > 0 ? (existing.fat ?? 0) + added.f : null,
-          supplements: nextSupps,
-          updatedAt: new Date().toISOString(),
-        }
-      : {
-          date: dateISO,
-          dayType: inferredDt,
-          targetKcal: dtTarget.kcal,
-          targetProtein: dtTarget.protein || 145,
-          morningWeight: null,
-          sleepHours: 7.5,
-          energyLevel: 7,
-          calories: added.kcal > 0 ? added.kcal : null,
-          protein: added.p > 0 ? added.p : null,
-          carbs: added.c > 0 ? added.c : null,
-          fat: added.f > 0 ? added.f : null,
-          supplements: nextSupps,
-          splitProgram: profile.splitProgram,
-          session: defaultSess,
-          exercises: [],
-          feel: defaultSess === 'Rest Day' ? 'Rest' : 'Normal',
-          cardioMode: 'Air Walker',
-          cardioDuration: null,
-          cardioTimeFinished: '',
-          cardioAvgHr: null,
-          cardioMaxHr: null,
-          inZone2: null,
-          watchKcal: null,
-          dailySteps: null,
-          updatedAt: new Date().toISOString(),
-        };
-
-    const nextData: PersistedData = {
-      ...data,
-      logs: {
-        ...data.logs,
-        [dateISO]: updatedLog,
-      },
-    };
-    setData(nextData);
-    savePersistedData(nextData);
-    if (cloudUserId) void pushCloudDailyLog(cloudUserId, updatedLog);
-    const macroSummary =
-      added.creatineGrams
-        ? `(${added.creatineGrams}g Pure Form Creatine logged)`
-        : added.fishOilSoftgels
-          ? `(+${added.fishOilSoftgels * 300}mg Omega-3, +${added.kcal} kcal, +${added.f}g F)`
-          : `(+${added.kcal} kcal, +${added.p}g P)`;
-    notify(`Added ${foodName} ${macroSummary} ✓`);
-  }
-
   function handleChangeSplitPreference(prog: SplitProgramId) {
     if (profile.splitProgram === prog) return;
     const nextProf = { ...profile, splitProgram: prog };
@@ -339,31 +228,6 @@ export function App() {
     saveProfile(nextProf);
     if (cloudUserId) void pushCloudProfile(cloudUserId, nextProf);
     notify('Profile & daily macro targets updated ✓');
-  }
-
-  function handleSaveGeminiKey(nextKey: string) {
-    const clean = nextKey.trim();
-    setGeminiApiKey(clean);
-    saveGeminiApiKey(clean);
-    notify(clean ? 'Gemini AI key saved in local browser ✓' : 'Gemini AI key removed');
-  }
-
-  function handleSaveCustomFood(food: FoodItem) {
-    const saved: FoodItem = { ...food, source: 'custom' as const };
-    const filtered = customFoods.filter((c) => c.name.toLowerCase() !== food.name.toLowerCase());
-    const next = [saved, ...filtered];
-    setCustomFoods(next);
-    saveCustomFoods(next);
-    if (cloudUserId) void pushCloudCustomFood(cloudUserId, saved);
-    notify(`Saved "${food.name.split('(')[0].trim()}" to your offline foods ✓`);
-  }
-
-  function handleDeleteCustomFood(foodName: string) {
-    const next = customFoods.filter((c) => c.name !== foodName);
-    setCustomFoods(next);
-    saveCustomFoods(next);
-    if (cloudUserId) void deleteCloudCustomFood(cloudUserId, foodName);
-    notify('Removed saved food');
   }
 
   function handleEditHistoryDate(dateISO: string) {
@@ -516,7 +380,7 @@ export function App() {
             onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
           />
 
-          <CompanionBanner tips={companionTips} contextKey={activeTab} />
+          <CompanionBanner tips={companionTips} contextKey={`${activeTab}_${selectedDate}`} />
 
           <main className="flex-1 lg:min-h-0">
             <AnimatePresence mode="wait">
@@ -535,6 +399,8 @@ export function App() {
                       selectedDate={selectedDate}
                       onChangeDate={setSelectedDate}
                       existingLog={data.logs[selectedDate]}
+                      logsAsc={logsAsc}
+                      effectiveCurrentWeight={effectiveCurrentWeight}
                       profile={profile}
                       onSaveLog={handleSaveDailyLog}
                       onChangeSplitPreference={handleChangeSplitPreference}
@@ -608,33 +474,6 @@ export function App() {
                   />
                 </motion.div>
               )}
-
-              {activeTab === 'advisor' && (
-                <motion.div
-                  key="tab-advisor"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="lg:h-full lg:min-h-0"
-                >
-                  <FoodAdvisorTab
-                    selectedDate={selectedDate}
-                    onChangeDate={setSelectedDate}
-                    existingLog={data.logs[selectedDate]}
-                    logsAsc={logsAsc}
-                    effectiveCurrentWeight={effectiveCurrentWeight}
-                    profile={profile}
-                    geminiApiKey={geminiApiKey}
-                    customFoods={customFoods}
-                    onSaveGeminiApiKey={handleSaveGeminiKey}
-                    onSaveCustomFood={handleSaveCustomFood}
-                    onDeleteCustomFood={handleDeleteCustomFood}
-                    onAddFoodMacros={handleAddFoodMacros}
-                    onNotify={notify}
-                  />
-                </motion.div>
-              )}
             </AnimatePresence>
           </main>
         </div>
@@ -645,7 +484,6 @@ export function App() {
         profile={profile}
         effectiveCurrentWeight={effectiveCurrentWeight}
         latestLoggedWeight={getLatestLoggedWeight(data.logs)}
-        geminiApiKey={geminiApiKey}
         cloudEmail={cloudEmail}
         cloudSyncing={cloudSyncing}
         lastSyncedLabel={lastSyncedLabel}
@@ -654,7 +492,6 @@ export function App() {
         onNotify={notify}
         onClose={() => setProfileOpen(false)}
         onSaveProfile={handleSaveProfile}
-        onSaveGeminiApiKey={handleSaveGeminiKey}
       />
 
       <Toast message={toastMsg} />

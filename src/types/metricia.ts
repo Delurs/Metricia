@@ -1,6 +1,6 @@
 export type ThemeMode = 'dark' | 'light';
 
-export type TabId = 'today' | 'progress' | 'history' | 'advisor';
+export type TabId = 'today' | 'progress' | 'history';
 
 export type DayTypeId = 'mwf' | 'tthu' | 'wknd';
 
@@ -96,18 +96,6 @@ export interface WaistCheckIn {
 export interface PersistedData {
   logs: Record<string, DailyLog>;
   checkins: WaistCheckIn[];
-}
-
-export interface FoodItem {
-  name: string;
-  serving: string;
-  kcal: number;
-  p: number;
-  c: number;
-  f: number;
-  source?: 'local' | 'off' | 'ai' | 'custom';
-  aliases?: string[];
-  note?: string;
 }
 
 export interface WeightSeriesPoint {

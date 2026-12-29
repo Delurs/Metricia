@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { loadSupabaseConfig, mergeWithDefaultProfile, sanitizeDailyLog } from './storage';
-import type { DailyLog, FoodItem, PersistedData, UserProfile, WaistCheckIn } from '../types/metricia';
+import type { DailyLog, PersistedData, UserProfile, WaistCheckIn } from '../types/metricia';
 
 let cachedClient: SupabaseClient | null = null;
 let cachedKey = '';
@@ -70,7 +70,6 @@ export async function signOutCloud(): Promise<void> {
 export interface MergedCloudResult {
   data: PersistedData;
   profile: UserProfile;
-  customFoods: FoodItem[];
   pushedCount: number;
   pulledCount: number;
   cloudTotalLogs: number;
@@ -80,22 +79,19 @@ export async function syncWithCloud(
   userId: string,
   localData: PersistedData,
   localProfile: UserProfile,
-  localCustomFoods: FoodItem[],
 ): Promise<MergedCloudResult> {
   const client = getSupabaseClient();
   if (!client) throw new Error('Supabase is not configured.');
 
-  const [logsRes, checkinsRes, profileRes, foodsRes] = await Promise.all([
+  const [logsRes, checkinsRes, profileRes] = await Promise.all([
     client.from('metricia_logs').select('date, payload, updated_at').eq('user_id', userId),
     client.from('metricia_checkins').select('date, waist_cm, photos_taken, updated_at').eq('user_id', userId),
     client.from('metricia_profiles').select('payload, updated_at').eq('user_id', userId).maybeSingle(),
-    client.from('metricia_custom_foods').select('name, payload, updated_at').eq('user_id', userId),
   ]);
 
   if (logsRes.error) throw logsRes.error;
   if (checkinsRes.error) throw checkinsRes.error;
   if (profileRes.error) throw profileRes.error;
-  if (foodsRes.error) throw foodsRes.error;
 
   // 1. Merge daily logs (last-write-wins by updatedAt)
   const mergedLogs: Record<string, DailyLog> = { ...localData.logs };
@@ -164,29 +160,6 @@ export async function syncWithCloud(
     shouldPushProfile = true;
   }
 
-  // 4. Merge custom foods (union by lowercase name)
-  const foodMap = new Map<string, FoodItem>();
-  for (const f of localCustomFoods) foodMap.set(f.name.toLowerCase(), f);
-  const remoteFoodKeys = new Set<string>();
-  for (const row of foodsRes.data ?? []) {
-    const item = row.payload as FoodItem;
-    const key = String(row.name).toLowerCase();
-    remoteFoodKeys.add(key);
-    if (!foodMap.has(key) && item?.name) {
-      foodMap.set(key, { ...item, source: 'custom' });
-      pulledCount++;
-    }
-  }
-  const mergedFoods = Array.from(foodMap.values());
-  const foodsToPush = mergedFoods
-    .filter((f) => !remoteFoodKeys.has(f.name.toLowerCase()))
-    .map((f) => ({
-      user_id: userId,
-      name: f.name,
-      payload: f,
-      updated_at: new Date().toISOString(),
-    }));
-
   // Push any local-only or newer records up to Supabase and surface any errors
   const namedOps: Array<{ label: string; promise: PromiseLike<{ error: { message: string } | null }> }> = [];
   if (logsToPush.length > 0) {
@@ -210,12 +183,6 @@ export async function syncWithCloud(
       ),
     });
   }
-  if (foodsToPush.length > 0) {
-    namedOps.push({
-      label: 'saved foods',
-      promise: client.from('metricia_custom_foods').upsert(foodsToPush, { onConflict: 'user_id,name' }),
-    });
-  }
 
   if (namedOps.length > 0) {
     const results = await Promise.all(namedOps.map((op) => op.promise));
@@ -230,8 +197,7 @@ export async function syncWithCloud(
   return {
     data: { logs: mergedLogs, checkins: mergedCheckins },
     profile: mergedProfile,
-    customFoods: mergedFoods,
-    pushedCount: logsToPush.length + checkinsToPush.length + foodsToPush.length + (shouldPushProfile ? 1 : 0),
+    pushedCount: logsToPush.length + checkinsToPush.length + (shouldPushProfile ? 1 : 0),
     pulledCount,
     cloudTotalLogs: Object.keys(mergedLogs).length,
   };
@@ -292,21 +258,4 @@ export async function pushCloudProfile(userId: string, profile: UserProfile): Pr
     { onConflict: 'user_id' },
   );
   assertNoCloudError('profile', error);
-}
-
-export async function pushCloudCustomFood(userId: string, food: FoodItem): Promise<void> {
-  const client = getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from('metricia_custom_foods').upsert(
-    { user_id: userId, name: food.name, payload: food, updated_at: new Date().toISOString() },
-    { onConflict: 'user_id,name' },
-  );
-  assertNoCloudError('custom food', error);
-}
-
-export async function deleteCloudCustomFood(userId: string, foodName: string): Promise<void> {
-  const client = getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from('metricia_custom_foods').delete().eq('user_id', userId).eq('name', foodName);
-  assertNoCloudError('delete custom food', error);
 }

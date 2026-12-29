@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Dumbbell,
   HeartPulse,
+  Sparkles,
   Utensils,
   X,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import {
   shiftDateISO,
   todayLocalISO,
 } from '../lib/dates';
+import { buildDailyAdvisorPrescription } from '../lib/fatBurnEngine';
 import { parseHevyWorkoutText } from '../lib/importers';
 import { CardioSection } from './today/CardioSection';
 import { CheckInSection } from './today/CheckInSection';
@@ -42,6 +44,8 @@ interface TodayLogTabProps {
   selectedDate: string;
   onChangeDate: (iso: string) => void;
   existingLog: DailyLog | undefined;
+  logsAsc: DailyLog[];
+  effectiveCurrentWeight: number;
   profile: UserProfile;
   onSaveLog: (log: DailyLog) => void;
   onChangeSplitPreference: (prog: SplitProgramId) => void;
@@ -77,6 +81,8 @@ export function TodayLogTab({
   selectedDate,
   onChangeDate,
   existingLog,
+  logsAsc,
+  effectiveCurrentWeight,
   profile,
   onSaveLog,
   onChangeSplitPreference,
@@ -334,6 +340,67 @@ export function TodayLogTab({
 
   const isToday = selectedDate === todayLocalISO();
   const filledExercisesCount = exercises.filter((e) => e.name.trim()).length;
+
+  const liveAdvisor = useMemo(() => {
+    const draftLog: DailyLog = {
+      date: selectedDate,
+      dayType,
+      targetKcal: activeTarget.kcal,
+      targetProtein: activeTarget.protein || 145,
+      morningWeight: numOrNull(morningWeight),
+      sleepHours,
+      energyLevel,
+      calories: numOrNull(calories),
+      protein: numOrNull(protein),
+      carbs: numOrNull(carbs),
+      fat: numOrNull(fat),
+      supplements: { creatineGrams, fishOilSoftgels },
+      splitProgram,
+      session,
+      exercises,
+      feel: session === 'Rest Day' ? 'Rest' : feel,
+      cardioMode,
+      cardioDuration: numOrNull(cardioDuration),
+      cardioTimeFinished,
+      cardioAvgHr: avgHrNum,
+      cardioMaxHr: numOrNull(cardioMaxHr),
+      inZone2: cardioMode === 'Rest' || avgHrNum === null ? null : isZone2,
+      watchKcal: numOrNull(watchKcal),
+      dailySteps: numOrNull(dailySteps),
+      updatedAt: existingLog?.updatedAt ?? '',
+    };
+    return buildDailyAdvisorPrescription(selectedDate, draftLog, logsAsc, profile, effectiveCurrentWeight);
+  }, [
+    selectedDate,
+    dayType,
+    activeTarget.kcal,
+    activeTarget.protein,
+    morningWeight,
+    sleepHours,
+    energyLevel,
+    calories,
+    protein,
+    carbs,
+    fat,
+    creatineGrams,
+    fishOilSoftgels,
+    splitProgram,
+    session,
+    exercises,
+    feel,
+    cardioMode,
+    cardioDuration,
+    cardioTimeFinished,
+    avgHrNum,
+    cardioMaxHr,
+    isZone2,
+    watchKcal,
+    dailySteps,
+    existingLog?.updatedAt,
+    logsAsc,
+    profile,
+    effectiveCurrentWeight,
+  ]);
 
   const hubCards: Array<{
     id: Exclude<LogModuleView, 'overview'>;
@@ -735,6 +802,41 @@ export function TodayLogTab({
                         onChangeDailySteps={setDailySteps}
                       />
                     )}
+                  </div>
+
+                  {/* Live Daily Fat-Loss Advisor Prescription Strip */}
+                  <div
+                    className="flex shrink-0 items-start gap-2 border-t px-4 py-2.5 text-xs sm:items-center sm:px-7"
+                    style={{
+                      backgroundColor:
+                        liveAdvisor.tone === 'coral'
+                          ? 'color-mix(in srgb, var(--card-subtle) 84%, var(--coral) 16%)'
+                          : liveAdvisor.tone === 'amber'
+                            ? 'color-mix(in srgb, var(--card-subtle) 86%, var(--amber) 14%)'
+                            : liveAdvisor.tone === 'sky'
+                              ? 'color-mix(in srgb, var(--card-subtle) 88%, var(--sky) 12%)'
+                              : 'color-mix(in srgb, var(--card-subtle) 86%, var(--emerald) 14%)',
+                      borderColor: 'var(--border)',
+                    }}
+                  >
+                    <span
+                      className="mt-0.5 flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide sm:mt-0"
+                      style={
+                        liveAdvisor.tone === 'coral'
+                          ? { backgroundColor: 'var(--coral-soft)', color: 'var(--coral)' }
+                          : liveAdvisor.tone === 'amber'
+                            ? { backgroundColor: 'var(--amber-soft)', color: 'var(--amber)' }
+                            : liveAdvisor.tone === 'sky'
+                              ? { backgroundColor: 'var(--sky-soft)', color: 'var(--sky)' }
+                              : { backgroundColor: 'var(--emerald-soft)', color: 'var(--emerald-text)' }
+                      }
+                    >
+                      <Sparkles className="h-2.5 w-2.5" />
+                      <span>{liveAdvisor.tag}</span>
+                    </span>
+                    <p className="min-w-0 flex-1 text-[11.5px] font-semibold leading-snug" style={{ color: 'var(--text)' }}>
+                      {liveAdvisor.message}
+                    </p>
                   </div>
 
                   <div

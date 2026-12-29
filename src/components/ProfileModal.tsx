@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Eye, EyeOff, KeyRound, RotateCcw, Save, Sparkles, X } from 'lucide-react';
+import { RotateCcw, Save, X } from 'lucide-react';
 import { createDefaultProfile } from '../constants/defaults';
 import { CloudSyncSection } from './CloudSyncSection';
 import type { DayTypeId, SplitProgramId, UserProfile } from '../types/metricia';
@@ -10,7 +10,6 @@ interface ProfileModalProps {
   profile: UserProfile;
   effectiveCurrentWeight: number;
   latestLoggedWeight: number | null;
-  geminiApiKey: string;
   cloudEmail: string | null;
   cloudSyncing: boolean;
   lastSyncedLabel: string | null;
@@ -19,7 +18,6 @@ interface ProfileModalProps {
   onNotify: (msg: string) => void;
   onClose: () => void;
   onSaveProfile: (next: UserProfile) => void;
-  onSaveGeminiApiKey: (nextKey: string) => void;
 }
 
 export function ProfileModal({
@@ -27,7 +25,6 @@ export function ProfileModal({
   profile,
   effectiveCurrentWeight,
   latestLoggedWeight,
-  geminiApiKey,
   cloudEmail,
   cloudSyncing,
   lastSyncedLabel,
@@ -36,11 +33,8 @@ export function ProfileModal({
   onNotify,
   onClose,
   onSaveProfile,
-  onSaveGeminiApiKey,
 }: ProfileModalProps) {
   const [draft, setDraft] = useState<UserProfile>(profile);
-  const [keyDraft, setKeyDraft] = useState<string>(geminiApiKey);
-  const [showKey, setShowKey] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -53,10 +47,8 @@ export function ProfileModal({
           wknd: { ...profile.dayTypes.wknd },
         },
       });
-      setKeyDraft(geminiApiKey);
-      setShowKey(false);
     }
-  }, [open, profile, effectiveCurrentWeight, geminiApiKey]);
+  }, [open, profile, effectiveCurrentWeight]);
 
   useEffect(() => {
     if (!open) return;
@@ -100,9 +92,6 @@ export function ProfileModal({
       currentWeight: draft.currentWeight > 0 ? draft.currentWeight : def.currentWeight,
       goal: draft.goal.trim() || def.goal,
     });
-    if (keyDraft.trim() !== geminiApiKey) {
-      onSaveGeminiApiKey(keyDraft.trim());
-    }
     onClose();
   }
 
@@ -135,7 +124,7 @@ export function ProfileModal({
                   Profile &amp; Plan Settings
                 </h2>
                 <p className="mt-0.5 text-xs leading-snug" style={{ color: 'var(--muted)' }}>
-                  Customize personal telemetry, training split, macro targets, and free AI food lookup
+                  Customize personal stats, cloud sync, training split, and daily macro targets
                 </p>
               </div>
               <button
@@ -159,81 +148,6 @@ export function ProfileModal({
                 onConfigChanged={onCloudConfigChanged}
                 onNotify={onNotify}
               />
-
-              {/* Free Gemini AI Key Section */}
-              <div
-                className="surface-subcard space-y-2.5 rounded-2xl p-4"
-                style={{ borderColor: keyDraft.trim() ? 'var(--emerald-border)' : 'var(--border)' }}
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <Sparkles className="h-4 w-4" style={{ color: 'var(--emerald)' }} />
-                  <span className="text-xs font-extrabold sm:text-sm" style={{ color: 'var(--text)' }}>
-                    Free Gemini AI Food Lookup (Optional)
-                  </span>
-                  {keyDraft.trim() && (
-                    <span
-                      className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
-                      style={{ backgroundColor: 'var(--emerald-soft)', color: 'var(--emerald-text)' }}
-                    >
-                      Connected
-                    </span>
-                  )}
-                </div>
-
-                <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--muted)' }}>
-                  Unlocks instant macros for any conversational sentence in <strong>Can I Eat This?</strong> (street
-                  foods, convenience stores, custom combos). Stored strictly in your own browser&apos;s{' '}
-                  <code>localStorage</code>.
-                </p>
-
-                <div className="flex items-center gap-2">
-                  <div className="relative flex min-w-0 flex-1 items-center sm:max-w-sm">
-                    <KeyRound
-                      className="pointer-events-none absolute left-3 h-3.5 w-3.5"
-                      style={{ color: 'var(--muted)' }}
-                    />
-                    <input
-                      type={showKey ? 'text' : 'password'}
-                      value={keyDraft}
-                      onChange={(e) => setKeyDraft(e.target.value)}
-                      placeholder="Paste Google AI Studio key..."
-                      autoComplete="off"
-                      spellCheck={false}
-                      className="metricia-input font-mono-num pl-8 pr-3 text-[11px]"
-                      style={{ minHeight: '40px' }}
-                    />
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {keyDraft && (
-                      <button
-                        type="button"
-                        onClick={() => setKeyDraft('')}
-                        className="cursor-pointer rounded-xl px-2.5 py-2 text-[11px] font-semibold"
-                        style={{
-                          backgroundColor: 'var(--input)',
-                          color: 'var(--muted)',
-                          border: '1px solid var(--border)',
-                        }}
-                      >
-                        Clear
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setShowKey((s) => !s)}
-                      aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                      className="cursor-pointer rounded-xl p-2"
-                      style={{
-                        backgroundColor: 'var(--input)',
-                        color: 'var(--muted)',
-                        border: '1px solid var(--border)',
-                      }}
-                    >
-                      {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                    </button>
-                  </div>
-                </div>
-              </div>
 
               <div
                 className="border-b pb-1.5 text-[11px] font-bold tracking-wider uppercase"

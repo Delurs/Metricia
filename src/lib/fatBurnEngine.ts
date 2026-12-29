@@ -1,4 +1,4 @@
-import { inferDayTypeFromDate } from './dates';
+import { formatShortDate, inferDayTypeFromDate, todayLocalISO } from './dates';
 import type { DailyLog, DayTypeTarget, UserProfile } from '../types/metricia';
 
 // 1 kg of human adipose tissue holds ~7,700 kcal (~7.7 kcal per gram of body fat)
@@ -300,5 +300,127 @@ export function computeFatBurnSnapshot(
     primaryInsightTag,
     primaryInsightText,
     scienceNotes,
+  };
+}
+
+export interface DailyAdvisorPrescription {
+  tone: 'emerald' | 'sky' | 'amber' | 'coral';
+  tag: string;
+  message: string;
+}
+
+/**
+ * Generates an actionable daily fat-loss prescription for `activeDateISO` with exact numbers:
+ * - Deficit / weight-loss kcal & grams of fat burned when on target
+ * - Exact surplus/over-budget kcal, fat reduction target, Air Walker minutes, extra steps, and target kcal when over
+ */
+export function buildDailyAdvisorPrescription(
+  activeDateISO: string,
+  activeLog: DailyLog | undefined,
+  logsAsc: DailyLog[],
+  profile: UserProfile,
+  effectiveWeightKg: number,
+): DailyAdvisorPrescription {
+  const snap = computeFatBurnSnapshot(activeDateISO, activeLog, logsAsc, profile, effectiveWeightKg);
+  const weightKg = activeLog?.morningWeight ?? (effectiveWeightKg > 0 ? effectiveWeightKg : profile.currentWeight);
+  const dayType = activeLog?.dayType ?? inferDayTypeFromDate(activeDateISO);
+  const target: DayTypeTarget = profile.dayTypes[dayType] ?? profile.dayTypes.mwf;
+  const dateLabel = activeDateISO === todayLocalISO() ? 'today' : formatShortDate(activeDateISO);
+
+  const airWalkerKcalPerMin = Math.max(4.0, 5.6 * (weightKg / 70));
+  const kcalPerStep = Math.max(0.024, 0.00045 * weightKg);
+
+  // Compare recorded morning weight against most recent prior weigh-in (or starting weight)
+  const priorWeighIns = logsAsc.filter(
+    (l) => l.date < activeDateISO && typeof l.morningWeight === 'number' && !Number.isNaN(l.morningWeight),
+  );
+  const refWeight =
+    priorWeighIns.length > 0
+      ? (priorWeighIns[priorWeighIns.length - 1].morningWeight as number)
+      : profile.startWeight;
+  const weightDelta =
+    typeof activeLog?.morningWeight === 'number' && !Number.isNaN(activeLog.morningWeight)
+      ? Number((activeLog.morningWeight - refWeight).toFixed(2))
+      : null;
+
+  // 1. Over calorie target or in caloric surplus ("gained kcal")
+  if (snap.hasLoggedIntake && (snap.intakeKcal > target.kcal + 50 || snap.netDeficitKcal < 100)) {
+    const excessVsTarget = Math.max(0, snap.intakeKcal - target.kcal);
+    const gapToSteadyBurn = Math.max(excessVsTarget, snap.intakeKcal - (snap.estimatedTdeeKcal - 300), 140);
+    const airWalkMins = Math.min(90, Math.max(15, Math.ceil(gapToSteadyBurn / airWalkerKcalPerMin)));
+    const extraSteps = Math.min(20000, Math.max(2500, Math.ceil(gapToSteadyBurn / kcalPerStep / 100) * 100));
+    const fatOver = Math.max(0, Math.round(snap.fatGrams - target.fat));
+
+    if (snap.netDeficitKcal < 0) {
+      const surplusKcal = Math.abs(snap.netDeficitKcal);
+      const fatAdvice =
+        fatOver > 0 ? `lower fat intake by ${fatOver}g (to ≤${target.fat}g)` : `keep fat intake ≤${target.fat}g`;
+      return {
+        tone: 'coral',
+        tag: 'Daily Advisor',
+        message: `Based on your records for ${dateLabel}, you gained +${surplusKcal.toLocaleString()} kcal over burn (${snap.intakeKcal.toLocaleString()} kcal eaten vs ~${snap.estimatedTdeeKcal.toLocaleString()} kcal burned) — ${fatAdvice}, do ${airWalkMins} mins Zone 2 Air Walker or +${extraSteps.toLocaleString()} steps, and meet ${target.kcal.toLocaleString()} kcal to burn this fat for continuous weight loss.`,
+      };
+    }
+
+    const overKcal = excessVsTarget > 0 ? excessVsTarget : Math.max(100, 300 - snap.netDeficitKcal);
+    const fatAdvice =
+      fatOver > 0 ? `lower fat intake by ${fatOver}g (to ≤${target.fat}g)` : `keep fat ≤${target.fat}g`;
+    return {
+      tone: 'amber',
+      tag: 'Daily Advisor',
+      message: `Based on your records for ${dateLabel}, you are +${overKcal.toLocaleString()} kcal above target (${snap.intakeKcal.toLocaleString()} kcal logged) — ${fatAdvice}, add ${airWalkMins} mins Zone 2 Air Walker or +${extraSteps.toLocaleString()} steps, and meet ${target.kcal.toLocaleString()} kcal to keep continuous weight loss.`,
+    };
+  }
+
+  // 2. Calories within target, but dietary fat intake exceeded ceiling
+  if (snap.hasLoggedIntake && snap.fatOverGrams >= 6) {
+    const fatExcessKcal = Math.max(120, snap.fatOverGrams * 9);
+    const airWalkMins = Math.min(60, Math.max(20, Math.ceil(fatExcessKcal / airWalkerKcalPerMin)));
+    const extraSteps = Math.min(14000, Math.max(3000, Math.ceil(fatExcessKcal / kcalPerStep / 100) * 100));
+    return {
+      tone: 'amber',
+      tag: 'Daily Advisor',
+      message: `Based on your records for ${dateLabel}, calories fit (${snap.intakeKcal.toLocaleString()} kcal), but fat intake is +${snap.fatOverGrams}g over your ${target.fat}g limit — lower fat intake to ≤${target.fat}g, or add ${airWalkMins} mins Air Walker / +${extraSteps.toLocaleString()} steps and meet ${target.kcal.toLocaleString()} kcal (${target.protein}g P) to burn fat continuously.`,
+    };
+  }
+
+  // 3. Clean calorie deficit — burning fat!
+  if (snap.hasLoggedIntake && snap.netDeficitKcal >= 100) {
+    const weightNote =
+      weightDelta !== null && weightDelta < 0
+        ? `weight is down ${Math.abs(weightDelta).toFixed(1)} kg and `
+        : '';
+    return {
+      tone: 'emerald',
+      tag: 'Daily Advisor',
+      message: `Based on your records for ${dateLabel}, ${weightNote}you burned ${snap.netDeficitKcal.toLocaleString()} kcal in deficit (${snap.intakeKcal.toLocaleString()} kcal eaten vs ~${snap.estimatedTdeeKcal.toLocaleString()} kcal burned) — losing ~${snap.estimatedFatGramsToday}g of body fat (~${Math.abs(snap.projectedWeeklyFatKg).toFixed(2)} kg/wk). Keep meeting ${target.kcal.toLocaleString()} kcal & ${target.protein}g P!`,
+    };
+  }
+
+  // 4. Before meals are logged for this day — prescribe exact daily targets
+  const extraCardioPreview = snap.cardioBurnKcal === 0 ? Math.round(35 * airWalkerKcalPerMin) : 0;
+  const plannedDeficit = Math.max(250, snap.estimatedTdeeKcal + extraCardioPreview - target.kcal);
+  const plannedFatGrams = Math.round(plannedDeficit / KCAL_PER_GRAM_BODY_FAT);
+
+  if (weightDelta !== null && weightDelta < 0) {
+    return {
+      tone: 'emerald',
+      tag: 'Daily Advisor',
+      message: `Based on your weigh-in for ${dateLabel}, you lost ${Math.abs(weightDelta).toFixed(1)} kg! Meet ${target.kcal.toLocaleString()} kcal (${target.protein}g P, ≤${target.fat}g fat) with 35 mins Zone 2 Air Walker or 8,500 steps to burn ~${plannedFatGrams}g more fat for continuous weight loss.`,
+    };
+  }
+
+  if (weightDelta !== null && weightDelta > 0) {
+    return {
+      tone: 'amber',
+      tag: 'Daily Advisor',
+      message: `Based on your weigh-in for ${dateLabel} (+${weightDelta.toFixed(1)} kg vs prior check), lower fat intake to ≤${target.fat}g, do 35–40 mins Zone 2 Air Walker or 9,000 steps, and meet ${target.kcal.toLocaleString()} kcal (${target.protein}g P) to burn ~${plannedFatGrams}g fat today.`,
+    };
+  }
+
+  return {
+    tone: 'sky',
+    tag: 'Daily Advisor',
+    message: `For ${dateLabel}, meet ${target.kcal.toLocaleString()} kcal (${target.protein}g P, ≤${target.fat}g fat) and complete 35 mins Zone 2 Air Walker or 8,500 steps to create a ~${plannedDeficit.toLocaleString()} kcal deficit (~${plannedFatGrams}g fat burned) for continuous weight loss.`,
   };
 }

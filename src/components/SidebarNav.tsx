@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { BarChart3, Clock, Home, Settings, Sparkles } from 'lucide-react';
+import { BarChart3, Clock, Home, Settings } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { SPLIT_PROGRAMS } from '../constants/defaults';
 import type { TabId, UserProfile } from '../types/metricia';
@@ -13,7 +13,7 @@ interface SidebarNavProps {
   totalLogsCount: number;
 }
 
-const NAV_ITEMS: Array<{ id: Exclude<TabId, 'advisor'>; label: string; icon: typeof Home }> = [
+const NAV_ITEMS: Array<{ id: TabId; label: string; icon: typeof Home }> = [
   { id: 'today', label: 'Today', icon: Home },
   { id: 'progress', label: 'Progress', icon: BarChart3 },
   { id: 'history', label: 'History', icon: Clock },
@@ -28,7 +28,6 @@ export function SidebarNav({
   totalLogsCount,
 }: SidebarNavProps) {
   const splitLabel = SPLIT_PROGRAMS[profile.splitProgram]?.label ?? 'Anterior / Posterior';
-  const isAdvisorActive = activeTab === 'advisor';
 
   return (
     <>
@@ -102,28 +101,6 @@ export function SidebarNav({
             );
           })}
 
-          {/* Animated Highlighted "Can I Eat This?" Navigation Button below History */}
-          <div className="pt-1.5">
-            <div className="metricia-advisor-border">
-              <button
-                type="button"
-                onClick={() => onSelectTab('advisor')}
-                className={`flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left text-[13.5px] font-extrabold transition-all ${
-                  isAdvisorActive ? 'metricia-advisor-inner-active' : 'metricia-advisor-inner'
-                }`}
-                style={{
-                  color: isAdvisorActive ? '#ffffff' : 'var(--text)',
-                }}
-              >
-                <Sparkles
-                  className="h-[18px] w-[18px] shrink-0"
-                  style={{ color: isAdvisorActive ? '#ffffff' : 'var(--emerald)' }}
-                />
-                <span className="truncate">Can I Eat This?</span>
-              </button>
-            </div>
-          </div>
-
           <div
             className="my-3 border-t"
             style={{ borderColor: 'var(--border)' }}
@@ -189,7 +166,7 @@ export function SidebarNav({
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="safe-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-center gap-1 px-2 pt-1.5 backdrop-blur-xl lg:hidden"
+        className="safe-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 items-center gap-1 px-2 pt-1.5 backdrop-blur-xl lg:hidden"
         style={{
           backgroundColor: 'color-mix(in srgb, var(--bg-sidebar) 94%, transparent)',
           borderTop: '1px solid var(--border-strong)',
@@ -223,30 +200,6 @@ export function SidebarNav({
             </button>
           );
         })}
-
-        <button
-          type="button"
-          onClick={() => onSelectTab('advisor')}
-          className="relative flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10.5px] font-extrabold transition-colors"
-          style={{ color: isAdvisorActive ? 'var(--emerald-text)' : 'var(--text-secondary)' }}
-        >
-          {isAdvisorActive && (
-            <motion.span
-              layoutId="metricia-mobile-nav-active"
-              transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-              className="absolute inset-0 rounded-2xl"
-              style={{
-                backgroundColor: 'var(--emerald-soft)',
-                border: '1px solid var(--emerald-border)',
-              }}
-            />
-          )}
-          <Sparkles
-            className="relative z-10 h-[18px] w-[18px] shrink-0"
-            style={{ color: 'var(--emerald)' }}
-          />
-          <span className="relative z-10 truncate">Can I Eat?</span>
-        </button>
 
         <button
           type="button"

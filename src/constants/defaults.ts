@@ -1,5 +1,4 @@
 import type { SplitProgramId, UserProfile } from '../types/metricia';
-export { LOCAL_FOOD_DATABASE } from './foods';
 
 export function createDefaultProfile(): UserProfile {
   return {

@@ -254,68 +254,6 @@ input[type='range'].metricia-slider::-moz-range-thumb {
   box-shadow: 0 0 28px -6px var(--emerald-glow), 0 12px 28px -10px rgba(0, 0, 0, 0.45);
 }
 
-/* Slow-moving luminous border & ambient highlight for "Can I Eat This?" nav button */
-@property --metricia-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-
-@keyframes metricia-border-flow {
-  0% {
-    --metricia-angle: 0deg;
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    --metricia-angle: 360deg;
-    background-position: 0% 50%;
-  }
-}
-
-.metricia-advisor-border {
-  position: relative;
-  border-radius: 16px;
-  padding: 1.5px;
-  background: conic-gradient(
-    from var(--metricia-angle),
-    rgba(44, 224, 152, 0.22) 0%,
-    #2ce098 24%,
-    #38bdf8 42%,
-    #a78bfa 58%,
-    #2ce098 76%,
-    rgba(44, 224, 152, 0.22) 100%
-  );
-  animation: metricia-border-flow 7.5s linear infinite;
-  box-shadow: 0 0 20px -6px var(--emerald-glow);
-}
-
-.metricia-advisor-inner {
-  border-radius: 14.5px;
-  background: linear-gradient(
-    125deg,
-    color-mix(in srgb, var(--bg-sidebar) 84%, #1f9a73 16%) 0%,
-    color-mix(in srgb, var(--bg-sidebar) 90%, #38bdf8 10%) 50%,
-    color-mix(in srgb, var(--bg-sidebar) 85%, #2ce098 15%) 100%
-  );
-  background-size: 220% 220%;
-  animation: metricia-border-flow 9s ease-in-out infinite;
-}
-
-.metricia-advisor-inner-active {
-  border-radius: 14.5px;
-  background: linear-gradient(
-    125deg,
-    #1b8665 0%,
-    #16755b 52%,
-    #1b6c7a 100%
-  );
-  background-size: 200% 200%;
-  animation: metricia-border-flow 8s ease-in-out infinite;
-}
-
 /* Sleek thin scrollbar for internal panel overflow */
 .metricia-scroll {
   scrollbar-width: thin;

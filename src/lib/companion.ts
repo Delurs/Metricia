@@ -1,6 +1,6 @@
 import { computeStreakInfo, computeWoWTrend, getLatestLoggedWeight } from './analytics';
-import { formatShortDate, shiftDateISO, todayLocalISO } from './dates';
-import { computeFatBurnSnapshot } from './fatBurnEngine';
+import { shiftDateISO, todayLocalISO } from './dates';
+import { buildDailyAdvisorPrescription, computeFatBurnSnapshot } from './fatBurnEngine';
 import type { DailyLog, TabId, UserProfile } from '../types/metricia';
 
 export type CompanionTone = 'emerald' | 'sky' | 'amber' | 'coral';
@@ -42,14 +42,31 @@ export function buildCompanionTips(
   const effectiveWeight = getLatestLoggedWeight(logsMap) ?? profile.currentWeight;
   const streakInfo = computeStreakInfo(logsMap, todayISO);
   const fatSnap = computeFatBurnSnapshot(
-    activeTab === 'advisor' ? selectedDate : todayISO,
-    activeTab === 'advisor' ? activeLog : todayLog,
+    selectedDate,
+    activeLog,
+    logsAsc,
+    profile,
+    effectiveWeight,
+  );
+  const dailyAdvisor = buildDailyAdvisorPrescription(
+    selectedDate,
+    activeLog,
     logsAsc,
     profile,
     effectiveWeight,
   );
 
   const tips: CompanionTip[] = [];
+
+  // Always place the Daily Fat-Loss Advisor for the selected date first on Today!
+  if (activeTab === 'today') {
+    tips.push({
+      id: `daily_advisor_${selectedDate}_${dailyAdvisor.tone}`,
+      tone: dailyAdvisor.tone,
+      tag: dailyAdvisor.tag,
+      message: dailyAdvisor.message,
+    });
+  }
 
   // Global Priority 1: 3-Day Streak Saver urgency (when 1 or 2 days missed)
   if (streakInfo.state === 'saver_last_day') {
@@ -172,42 +189,6 @@ export function buildCompanionTips(
           message: `Research (Morton/Helms): >=1.8g/kg protein (${protTarget}g/day) + progressive lifting prevents muscle loss during a calorie cut.`,
         });
       }
-    }
-
-    return tips;
-  }
-
-  // Food advisor ("Can I Eat This?") tips
-  if (activeTab === 'advisor') {
-    const calLogged = activeLog?.calories ?? 0;
-    const protLogged = activeLog?.protein ?? 0;
-    const fatLogged = activeLog?.fat ?? 0;
-    const activeTarget = profile.dayTypes[activeLog?.dayType ?? 'mwf'] ?? target;
-    const remCal = activeTarget.kcal - calLogged;
-    const remProt = Math.max(0, (activeTarget.protein || protTarget) - protLogged);
-    const remFat = (activeTarget.fat || fatTarget) - fatLogged;
-
-    if (remCal < 0) {
-      tips.push({
-        id: 'adv_over',
-        tone: 'coral',
-        tag: 'Strict Deficit Guard',
-        message: `You're +${Math.abs(remCal).toLocaleString()} kcal over target (est. burn ~${fatSnap.estimatedTdeeKcal.toLocaleString()} kcal). Skip extra snacks so you don't undo your fat burn.`,
-      });
-    } else if (remFat <= 6 && calLogged > 0) {
-      tips.push({
-        id: 'adv_fat_cap',
-        tone: 'amber',
-        tag: 'Fat Ceiling',
-        message: `Only ${Math.max(0, remFat)}g dietary fat left today (${fatLogged}/${activeTarget.fat}g used). Pick lean protein foods (<5g fat) to hit ${Math.round(remProt)}g remaining protein cleanly.`,
-      });
-    } else {
-      tips.push({
-        id: 'adv_calc',
-        tone: remCal < 250 ? 'amber' : 'emerald',
-        tag: 'Live Fat-Burn Calc',
-        message: `Est. TDEE ~${fatSnap.estimatedTdeeKcal.toLocaleString()} kcal · Remaining for ${formatShortDate(selectedDate)}: ${remCal.toLocaleString()} kcal, ${Math.round(remProt)}g P, ${Math.max(0, remFat)}g F.`,
-      });
     }
 
     return tips;
